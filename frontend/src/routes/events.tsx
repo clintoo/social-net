@@ -243,7 +243,13 @@ function EventCard({ e }: { e: EventItem }) {
   return (
     <article className="surface-card overflow-hidden">
       <div className="relative h-32 bg-muted">
-        <img src={e.cover} alt="" className="w-full h-full object-cover" />
+        {e.cover ? (
+          <img src={e.cover} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <Calendar className="h-10 w-10 text-muted-foreground/40" />
+          </div>
+        )}
         <div className="absolute top-3 left-3 rounded-md bg-background/90 backdrop-blur px-2 py-1 text-center min-w-[44px]">
           <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">{date.toLocaleString(undefined, { month: "short" })}</div>
           <div className="text-lg font-bold leading-none">{date.getDate()}</div>
