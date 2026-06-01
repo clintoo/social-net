@@ -19,6 +19,10 @@ export async function createEvent(
   });
 }
 
+export async function get(id: string): Promise<EventItem> {
+  return apiRequest(`/api/events/${id}`);
+}
+
 export async function toggleGoing(id: string): Promise<EventItem> {
   return apiRequest(`/api/events/${id}/respond`, {
     method: "POST",

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { eventService, groupService } from "@/services/mockApi";
@@ -266,7 +266,9 @@ function EventCard({ e }: { e: EventItem }) {
           <Button size="sm" variant={e.going ? "secondary" : "default"} onClick={() => toggle.mutate()} className={cn("flex-1")}>
             {e.going ? "Going" : "Join event"}
           </Button>
-          <Button size="sm" variant="outline">Details</Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/event/$id" params={{ id: String(e.id) }}>Details</Link>
+          </Button>
         </div>
       </div>
     </article>
