@@ -21,7 +21,12 @@ func OpenDB(dbPath string, migrationsDir string) (*sql.DB, error) {
 		return nil, fmt.Errorf("failed to open sqlite db: %w", err)
 	}
 
-		if err := db.Ping(); err != nil {
+	// Enable WAL mode for concurrency and performance
+	if _, err := db.Exec("PRAGMA journal_mode=WAL;"); err != nil {
+		log.Printf("Failed to enable WAL mode: %v", err)
+	}
+
+	if err := db.Ping(); err != nil {
 		return nil, fmt.Errorf("failed to ping sqlite db: %w", err)
 	}
 
