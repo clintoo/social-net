@@ -178,9 +178,9 @@ function GroupCard({ g }: { g: Group }) {
             </>
           )}
           {g.membership === "none" && <Button size="sm" className="flex-1" onClick={() => join.mutate()}>{g.privacy === "private" ? "Request to join" : "Join group"}</Button>}
-          <Link to="/groups/$id" params={{ id: g.id }}>
-            <Button size="sm" variant="ghost">View</Button>
-          </Link>
+          <Button size="sm" variant="ghost" asChild>
+            <Link to="/groups/$id" params={{ id: g.id }}>View</Link>
+          </Button>
         </div>
       </div>
     </article>

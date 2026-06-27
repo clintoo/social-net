@@ -236,7 +236,14 @@ func main() {
 					handlers.CreateEvent(w, r)
 					return
 				}
-				
+				if subAction == "members" && r.Method == http.MethodGet {
+					handlers.GetGroupMembers(w, r)
+					return
+				}
+				if subAction == "posts" && r.Method == http.MethodGet {
+					handlers.GetGroupPosts(w, r)
+					return
+				}
 			} else if len(parts) == 4 && r.Method == http.MethodGet {
 				handlers.GetGroup(w, r)
 				return

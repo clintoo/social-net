@@ -562,3 +562,51 @@ func ToggleEventGoing(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(e)
 }
 
+// GetGroupMembers returns the list of members of a group
+func GetGroupMembers(w http.ResponseWriter, r *http.Request) {
+	_, ok := getCurrentUser(r)
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	parts := strings.Split(r.URL.Path, "/")
+	if len(parts) < 5 {
+		http.Error(w, "Invalid path", http.StatusBadRequest)
+		return
+	}
+	groupID := parts[3] // URL format is /api/groups/{id}/members
+
+	rows, err := sqlite.DB.Query(`
+		SELECT u.id, u.email, u.first_name, u.last_name, u.date_of_birth, u.avatar, u.nickname, u.about_me, u.is_private, u.created_at, gm.status
+		FROM group_members gm
+		JOIN users u ON gm.user_id = u.id
+		WHERE gm.group_id = ? AND gm.status IN ('member', 'owner')
+	`, groupID)
+	if err != nil {
+		http.Error(w, "Database error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	type MemberInfo struct {
+		models.User
+		Role string `json:"role"`
+	}
+
+	members := []MemberInfo{}
+	for rows.Next() {
+		var m MemberInfo
+		err := rows.Scan(
+			&m.ID, &m.Email, &m.FirstName, &m.LastName, &m.DateOfBirth,
+			&m.Avatar, &m.Nickname, &m.AboutMe, &m.IsPrivate, &m.CreatedAt, &m.Role,
+		)
+		if err == nil {
+			m.PopulateDerived()
+			members = append(members, m)
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(members)
+}

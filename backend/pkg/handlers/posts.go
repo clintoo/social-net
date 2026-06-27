@@ -623,3 +623,80 @@ func ToggleCommentLike(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]bool{"ok": true})
 }
 
+// GetGroupPosts returns posts for a specific group
+func GetGroupPosts(w http.ResponseWriter, r *http.Request) {
+	me, ok := getCurrentUser(r)
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	parts := strings.Split(r.URL.Path, "/")
+	if len(parts) < 5 {
+		http.Error(w, "Invalid path", http.StatusBadRequest)
+		return
+	}
+	groupID := parts[3] // URL format is /api/groups/{id}/posts
+
+	// Verify group exists and check privacy
+	var isPrivate bool
+	var creatorID string
+	err := sqlite.DB.QueryRow("SELECT is_private, creator_id FROM groups WHERE id = ?", groupID).Scan(&isPrivate, &creatorID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Group not found", http.StatusNotFound)
+		} else {
+			http.Error(w, "Database error", http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// If private, viewer must be a member or owner
+	if isPrivate && creatorID != me.ID {
+		var isMember bool
+		_ = sqlite.DB.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND status IN ('member', 'owner'))", groupID, me.ID).Scan(&isMember)
+		if !isMember {
+			http.Error(w, "Access denied to private group", http.StatusForbidden)
+			return
+		}
+	}
+
+	rows, err := sqlite.DB.Query(`
+		SELECT p.id, p.author_id, p.group_id, p.text, p.image_url, p.privacy, p.created_at,
+		       (SELECT COUNT(*) FROM likes WHERE post_id = p.id) AS likes_count,
+		       (SELECT COUNT(*) FROM comments WHERE post_id = p.id) AS comments_count,
+		       EXISTS(SELECT 1 FROM likes WHERE post_id = p.id AND user_id = ?) AS liked,
+		       EXISTS(SELECT 1 FROM saves WHERE post_id = p.id AND user_id = ?) AS saved
+		FROM posts p
+		WHERE p.group_id = ?
+		ORDER BY p.created_at DESC
+	`, me.ID, me.ID, groupID)
+	if err != nil {
+		http.Error(w, "Database error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	posts := []models.Post{}
+	for rows.Next() {
+		var p models.Post
+		var groupIDVal sql.NullString
+		var imgURL sql.NullString
+		err := rows.Scan(
+			&p.ID, &p.AuthorID, &groupIDVal, &p.Text, &imgURL, &p.Privacy, &p.CreatedAt,
+			&p.Likes, &p.Comments, &p.Liked, &p.Saved,
+		)
+		if err == nil {
+			if groupIDVal.Valid {
+				p.GroupID = groupIDVal.String
+			}
+			if imgURL.Valid {
+				p.Image = imgURL.String
+			}
+			posts = append(posts, p)
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(posts)
+}
