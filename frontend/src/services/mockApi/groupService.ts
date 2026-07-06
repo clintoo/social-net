@@ -1,5 +1,5 @@
 import { apiRequest } from "../apiClient";
-import type { Comment, Group, Post, User } from "@/types";
+import type { Comment, Conversation, Group, Post, User } from "@/types";
 
 export async function list(filter?: "all" | "yours" | "trending" | "new"): Promise<Group[]> {
   const f = filter ? `?filter=${filter}` : "";
@@ -69,6 +69,10 @@ export async function addComment(
     method: "POST",
     body: JSON.stringify({ content }),
   });
+}
+
+export async function getOrCreateConversation(id: string): Promise<Conversation> {
+  return apiRequest(`/api/groups/${id}/conversation`);
 }
 
 export async function getMembers(id: string): Promise<(User & { role: string })[]> {

@@ -23,6 +23,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProfileIdRouteImport } from './routes/profile.$id'
 import { Route as MessagesIdRouteImport } from './routes/messages.$id'
 import { Route as GroupcompIdRouteImport } from './routes/groupcomp.$id'
+import { Route as EventIdRouteImport } from './routes/event.$id'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
@@ -94,6 +95,11 @@ const GroupcompIdRoute = GroupcompIdRouteImport.update({
   path: '/groupcomp/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventIdRoute = EventIdRouteImport.update({
+  id: '/event/$id',
+  path: '/event/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
+  '/event/$id': typeof EventIdRoute
   '/groupcomp/$id': typeof GroupcompIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/profile/$id': typeof ProfileIdRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
+  '/event/$id': typeof EventIdRoute
   '/groupcomp/$id': typeof GroupcompIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/profile/$id': typeof ProfileIdRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
+  '/event/$id': typeof EventIdRoute
   '/groupcomp/$id': typeof GroupcompIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/profile/$id': typeof ProfileIdRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/saved'
     | '/settings'
+    | '/event/$id'
     | '/groupcomp/$id'
     | '/messages/$id'
     | '/profile/$id'
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/saved'
     | '/settings'
+    | '/event/$id'
     | '/groupcomp/$id'
     | '/messages/$id'
     | '/profile/$id'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/saved'
     | '/settings'
+    | '/event/$id'
     | '/groupcomp/$id'
     | '/messages/$id'
     | '/profile/$id'
@@ -207,6 +219,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   SavedRoute: typeof SavedRoute
   SettingsRoute: typeof SettingsRoute
+  EventIdRoute: typeof EventIdRoute
   GroupcompIdRoute: typeof GroupcompIdRoute
   ProfileIdRoute: typeof ProfileIdRoute
 }
@@ -311,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GroupcompIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/event/$id': {
+      id: '/event/$id'
+      path: '/event/$id'
+      fullPath: '/event/$id'
+      preLoaderRoute: typeof EventIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -338,6 +358,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   SavedRoute: SavedRoute,
   SettingsRoute: SettingsRoute,
+  EventIdRoute: EventIdRoute,
   GroupcompIdRoute: GroupcompIdRoute,
   ProfileIdRoute: ProfileIdRoute,
 }

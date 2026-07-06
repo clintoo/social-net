@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, useParams } from "@tanstack/react-router";
+import { createFileRoute, useParams, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
@@ -49,11 +49,19 @@ export const Route = createFileRoute("/groupcomp/$id")({
 
 function GroupPage() {
   const { id } = useParams({ from: "/groupcomp/$id" });
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("posts");
   const [newPostText, setNewPostText] = useState("");
   const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const qc = useQueryClient();
+
+  const goToGroupChat = useMutation({
+    mutationFn: () => groupService.getOrCreateConversation(id),
+    onSuccess: (conv) => {
+      navigate({ to: "/messages/$id", params: { id: conv.id } });
+    },
+  });
 
   const { data: group, isLoading, error } = useQuery({
     queryKey: ["group", id],
@@ -204,6 +212,21 @@ function GroupPage() {
               </Button>
             )}
             {group.membership === "owner" && <Button variant="outline">Owner</Button>}
+            {(group.membership === "member" || group.membership === "owner") && (
+              <Button
+                onClick={() => goToGroupChat.mutate()}
+                disabled={goToGroupChat.isPending}
+                variant="outline"
+                className="inline-flex items-center gap-1"
+              >
+                {goToGroupChat.isPending ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <MessageSquare size={16} />
+                )}
+                Group Chat
+              </Button>
+            )}
             {group.membership === "pending" && (
               <Button variant="outline" disabled>
                 Request sent

@@ -68,7 +68,7 @@ export interface EventItem {
   id: ID;
   title: string;
   description: string;
-  cover: string;
+  cover?: string;
   startsAt: string;
   endsAt: string;
   location: string;
