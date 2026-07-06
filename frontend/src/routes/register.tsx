@@ -15,15 +15,36 @@ export const Route = createFileRoute("/register")({
 });
 
 function RegisterPage() {
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    dateOfBirth: "",
+  });
   const [loading, setLoading] = useState(false);
   const signIn = useAuthStore((s) => s.signIn);
   const navigate = useNavigate();
+
+  const minDate = new Date();
+  minDate.setFullYear(minDate.getFullYear() - 13);
+  const maxDateStr = minDate.toISOString().split("T")[0];
+
   return (
     <AuthShell title="Create your account" subtitle="Two minutes and you're in.">
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (!form.dateOfBirth) {
+            toast.error("Date of birth is required");
+            return;
+          }
+          const dob = new Date(form.dateOfBirth);
+          const age = new Date().getFullYear() - dob.getFullYear();
+          if (age < 13) {
+            toast.error("You must be at least 13 years old to create an account");
+            return;
+          }
           setLoading(true);
           try {
             const { user } = await authService.register(form);
@@ -37,9 +58,15 @@ function RegisterPage() {
         }}
         className="space-y-4"
       >
-        <div className="space-y-1.5">
-          <Label>Name</Label>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label>First Name</Label>
+            <Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Last Name</Label>
+            <Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
+          </div>
         </div>
         <div className="space-y-1.5">
           <Label>Email</Label>
@@ -48,6 +75,12 @@ function RegisterPage() {
         <div className="space-y-1.5">
           <Label>Password</Label>
           <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Date of Birth</Label>
+          <Input type="date" value={form.dateOfBirth} max={maxDateStr}
+            onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} required />
+          <p className="text-xs text-muted-foreground">You must be at least 13 years old</p>
         </div>
         <Button type="submit" className="w-full" disabled={loading}>{loading ? "Creating…" : "Create account"}</Button>
         <p className="text-center text-sm text-muted-foreground">
