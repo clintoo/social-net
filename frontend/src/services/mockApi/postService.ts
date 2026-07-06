@@ -2,11 +2,11 @@ import { apiRequest } from "../apiClient";
 import type { Comment, Post, User } from "@/types";
 
 export async function feed(sort: "latest" | "top" = "latest"): Promise<Post[]> {
-  return apiRequest(`/api/posts/feed?sort=${sort}`);
+  return apiRequest(`/api/posts?sort=${sort}`);
 }
 
 export async function userPosts(userId: string): Promise<Post[]> {
-  return apiRequest(`/api/posts/user/${userId}`);
+  return apiRequest(`/api/users/${userId}/posts`);
 }
 
 export async function getPost(id: string): Promise<Post> {
@@ -44,11 +44,11 @@ export async function addComment(postId: string, text: string, parentId?: string
 }
 
 export async function getAuthor(id: string): Promise<User> {
-  return apiRequest(`/api/posts/author/${id}`);
+  return apiRequest(`/api/users/${id}`);
 }
 
 export async function getSavedPosts(): Promise<Post[]> {
-  return apiRequest("/api/posts/saved");
+  return apiRequest("/api/saved");
 }
 
 export async function toggleCommentLike(commentId: string): Promise<{ ok: boolean }> {

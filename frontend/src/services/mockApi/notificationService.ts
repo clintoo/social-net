@@ -20,6 +20,6 @@ export async function markRead(id: string): Promise<Notification> {
 }
 
 export async function unreadCount(): Promise<number> {
-  const res = await apiRequest<{ count: number }>("/api/notifications/unread-count");
+  const res = await apiRequest<{ count: number }>("/api/notifications/unread");
   return res.count;
 }

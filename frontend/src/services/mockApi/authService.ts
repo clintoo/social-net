@@ -9,11 +9,17 @@ export async function login(email: string, password: string): Promise<{ user: Us
   });
 }
 
-export async function register(payload: { name: string; email: string; password: string }): Promise<{ user: User; token: string }> {
+export async function register(payload: { firstName: string; lastName: string; email: string; password: string; dateOfBirth: string }): Promise<{ user: User; token: string }> {
   if (!payload.email) throw new Error("Email required");
   return apiRequest("/api/register", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      email: payload.email,
+      password: payload.password,
+      dateOfBirth: payload.dateOfBirth,
+    }),
   });
 }
 

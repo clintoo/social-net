@@ -25,9 +25,10 @@ export async function sendMessage(conversationId: string, text: string): Promise
 }
 
 export async function startConversation(kind: "dm" | "group", participantIds: string[], title?: string): Promise<Conversation> {
+  const participantIDs = participantIds.map((id) => parseInt(id));
   return apiRequest("/api/conversations", {
     method: "POST",
-    body: JSON.stringify({ kind, participantIds, title }),
+    body: JSON.stringify({ kind, participantIDs, title }),
   });
 }
 
