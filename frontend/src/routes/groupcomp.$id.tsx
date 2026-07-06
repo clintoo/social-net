@@ -168,12 +168,12 @@ function GroupPage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl mx-auto p-4 font-sans bg-gray-50 min-h-screen">
+       <div className="max-w-4xl mx-auto p-4 font-sans bg-background min-h-screen">
         {/* Cover Image */}
         <div className="relative rounded-xl overflow-hidden shadow-md">
           <img src={group.cover} alt="Group cover" className="w-full h-48 object-cover" />
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4 flex items-end gap-4">
-            <div className="w-16 h-16 rounded-full border-2 border-white shadow-md overflow-hidden bg-white flex items-center justify-center text-xl font-semibold">
+            <div className="w-16 h-16 rounded-full border-2 border-background shadow-md overflow-hidden bg-background flex items-center justify-center text-xl font-semibold">
               {group.icon ? (
                 <img src={group.icon} alt="Group avatar" className="w-full h-full object-cover" />
               ) : (
@@ -190,9 +190,9 @@ function GroupPage() {
         </div>
 
         {/* Group Options & Description */}
-        <div className="bg-white rounded-xl shadow-sm p-4 mt-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-surface rounded-xl shadow-sm p-4 mt-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <p className="text-gray-600 text-sm">{group.description}</p>
+            <p className="text-muted-foreground text-sm">{group.description}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {group.membership === "none" && (
@@ -238,14 +238,14 @@ function GroupPage() {
                 Accept invitation
               </Button>
             )}
-            <button className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-              <MoreHorizontal size={20} className="text-gray-600" />
+            <button className="p-2 hover:bg-accent rounded-full transition-colors">
+              <MoreHorizontal size={20} className="text-muted-foreground" />
             </button>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center border-b border-gray-200 mt-4 bg-white rounded-t-xl shadow-sm overflow-hidden">
+        <div className="flex items-center border-b mt-4 bg-surface rounded-t-xl shadow-sm overflow-hidden">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -253,37 +253,37 @@ function GroupPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-all relative ${
-                  activeTab === tab.id ? "text-blue-600" : "text-gray-500 hover:text-gray-700"
+                  activeTab === tab.id ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Icon size={18} />
                 {tab.label}
                 {activeTab === tab.id && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
                 )}
               </button>
             );
           })}
           <div className="ml-auto px-4">
-            <button className="p-1.5 hover:bg-gray-100 rounded-full transition-colors">
-              <Search size={18} className="text-gray-500" />
+            <button className="p-1.5 hover:bg-accent rounded-full transition-colors">
+              <Search size={18} className="text-muted-foreground" />
             </button>
           </div>
         </div>
 
         {/* Tab Content */}
-        <div className="bg-white rounded-b-xl shadow-sm p-4 mt-0.5">
+        <div className="bg-surface rounded-b-xl shadow-sm p-4 mt-0.5">
           {activeTab === "posts" && (
             <div className="space-y-4">
               {/* Create Post Form */}
               {canPost && (
-                <div className="border border-gray-200 rounded-lg p-4">
+                <div className="border rounded-lg p-4">
                   <textarea
                     value={newPostText}
                     onChange={(e) => setNewPostText(e.target.value)}
                     placeholder="What's on your mind?"
                     rows={3}
-                    className="w-full resize-none border-0 outline-none text-sm placeholder-gray-400"
+                    className="w-full resize-none border-0 outline-none text-sm placeholder:text-muted-foreground"
                   />
                   <div className="flex justify-end mt-2">
                     <Button
@@ -317,7 +317,7 @@ function GroupPage() {
                   const authorName = `${post.author?.firstName ?? ""} ${post.author?.lastName ?? ""}`.trim();
                   const displayName = authorName || "Member";
                   return (
-                    <div key={post.id} className="border-b border-gray-100 last:border-0 pb-4 last:pb-0">
+                    <div key={post.id} className="border-b last:border-0 pb-4 last:pb-0">
                       <div className="flex items-center gap-2 text-sm">
                         {post.author?.avatar ? (
                           <img
@@ -326,22 +326,22 @@ function GroupPage() {
                             className="w-8 h-8 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 font-semibold">
+                          <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground font-semibold">
                             {displayName.charAt(0)}
                           </div>
                         )}
-                        <span className="font-medium text-gray-800">{displayName}</span>
-                        <span className="text-gray-400">·</span>
-                        <span className="text-gray-400">{new Date(post.createdAt).toLocaleString()}</span>
+                        <span className="font-medium text-foreground">{displayName}</span>
+                        <span className="text-muted-foreground">·</span>
+                        <span className="text-muted-foreground">{new Date(post.createdAt).toLocaleString()}</span>
                       </div>
-                      <p className="mt-2 text-gray-700">{post.text}</p>
+                      <p className="mt-2 text-foreground">{post.text}</p>
 
                       {/* Actions: Like & Comment */}
                       <div className="mt-3 flex items-center gap-4 text-sm">
                         <button
                           onClick={() => toggleLike.mutate(post.id)}
                           className={`flex items-center gap-1 transition-colors ${
-                            post.liked ? "text-red-500" : "text-gray-500 hover:text-red-500"
+                            post.liked ? "text-red-500" : "text-muted-foreground hover:text-red-500"
                           }`}
                         >
                           <Heart
@@ -352,7 +352,7 @@ function GroupPage() {
                         </button>
                         <button
                           onClick={() => toggleComments(post.id)}
-                          className="flex items-center gap-1 text-gray-500 hover:text-blue-500 transition-colors"
+                          className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
                         >
                           <MessageCircle size={16} />
                           {post.comments}
@@ -391,7 +391,7 @@ function GroupPage() {
               {members.map((member) => (
                 <div
                   key={member.id}
-                  className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors"
+                  className="flex items-center gap-3 p-2 hover:bg-accent rounded-lg transition-colors"
                 >
                   <img
                     src={member.avatar}
@@ -399,10 +399,10 @@ function GroupPage() {
                     className="w-10 h-10 rounded-full object-cover"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-800">
+                    <p className="font-medium text-foreground">
                       {member.name ?? `${member.firstName ?? ""} ${member.lastName ?? ""}`.trim()}
                     </p>
-                    <p className="text-sm text-gray-500">{member.role}</p>
+                    <p className="text-sm text-muted-foreground">{member.role}</p>
                   </div>
                 </div>
               ))}
@@ -410,18 +410,18 @@ function GroupPage() {
           )}
 
           {activeTab === "settings" && (
-            <div className="space-y-4 text-gray-600">
-              <div className="p-4 bg-gray-50 rounded-lg">
-                <h3 className="font-medium text-gray-800">Group Settings</h3>
+            <div className="space-y-4 text-muted-foreground">
+              <div className="p-4 bg-muted rounded-lg">
+                <h3 className="font-medium text-foreground">Group Settings</h3>
                 <p className="text-sm mt-1">Manage group name, description, privacy, and more.</p>
-                <button className="mt-3 px-4 py-2 bg-gray-200 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors">
+                <button className="mt-3 px-4 py-2 bg-muted rounded-lg text-sm font-medium hover:bg-accent transition-colors">
                   Edit Settings
                 </button>
               </div>
-              <div className="p-4 bg-red-50 rounded-lg border border-red-100">
-                <h3 className="font-medium text-red-700">Danger Zone</h3>
-                <p className="text-sm text-red-600 mt-1">Delete this group permanently.</p>
-                <button className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
+              <div className="p-4 bg-destructive/10 rounded-lg border border-destructive/30">
+                <h3 className="font-medium text-destructive">Danger Zone</h3>
+                <p className="text-sm text-destructive/90 mt-1">Delete this group permanently.</p>
+                <button className="mt-3 px-4 py-2 bg-destructive text-destructive-foreground rounded-lg text-sm font-medium hover:bg-destructive/90 transition-colors">
                   Delete Group
                 </button>
               </div>
@@ -455,7 +455,7 @@ function CommentsSection({
   });
 
   return (
-    <div className="mt-3 pl-4 border-l-2 border-gray-100 space-y-3">
+    <div className="mt-3 pl-4 border-l-2 space-y-3">
       {comments.map((comment) => {
         const authorName = `${comment.author?.firstName ?? ""} ${comment.author?.lastName ?? ""}`.trim();
         const displayName = authorName || "Member";
@@ -469,17 +469,17 @@ function CommentsSection({
                   className="w-6 h-6 rounded-full object-cover"
                 />
               ) : (
-                <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 font-semibold text-xs">
+                <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-muted-foreground font-semibold text-xs">
                   {displayName.charAt(0)}
                 </div>
               )}
-              <span className="font-medium text-gray-700">{displayName}</span>
-              <span className="text-gray-400">·</span>
-              <span className="text-gray-400 text-xs">
+              <span className="font-medium text-foreground">{displayName}</span>
+              <span className="text-muted-foreground">·</span>
+              <span className="text-muted-foreground text-xs">
                 {new Date(comment.createdAt).toLocaleString()}
               </span>
             </div>
-            <p className="mt-1 text-gray-600 ml-8">{comment.text}</p>
+            <p className="mt-1 text-muted-foreground ml-8">{comment.text}</p>
           </div>
         );
       })}
@@ -488,7 +488,7 @@ function CommentsSection({
           value={commentInput}
           onChange={(e) => onCommentInputChange(e.target.value)}
           placeholder="Write a comment..."
-          className="flex-1 border border-gray-200 rounded-full px-3 py-1.5 text-sm outline-none focus:border-blue-400"
+          className="flex-1 border rounded-full px-3 py-1.5 text-sm outline-none focus:border-primary"
           onKeyDown={(e) => {
             if (e.key === "Enter" && commentInput.trim()) onAddComment();
           }}
@@ -496,7 +496,7 @@ function CommentsSection({
         <button
           onClick={onAddComment}
           disabled={!commentInput.trim() || isAdding}
-          className="p-1.5 text-blue-500 hover:text-blue-700 disabled:text-gray-300 transition-colors"
+          className="p-1.5 text-primary hover:text-primary/80 disabled:text-muted-foreground/40 transition-colors"
         >
           {isAdding ? (
             <Loader2 size={16} className="animate-spin" />
