@@ -84,7 +84,7 @@ function Layout({ selectedId }: { selectedId?: string }) {
 
   const canStart = chatMode === "dm"
     ? selectedIds.size === 1
-    : selectedIds.size >= 1 && groupName.trim().length > 0;
+    : selectedIds.size >= 2;
 
   return (
     <div className="min-h-dvh flex bg-background">
