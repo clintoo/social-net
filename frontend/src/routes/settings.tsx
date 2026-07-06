@@ -10,6 +10,8 @@ import { useUIStore } from "@/stores/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Moon, SunMedium, Bell, Eye, Lock, AccessibilityIcon, User } from "lucide-react";
 import { toast } from "sonner";
+import { useMutation } from "@tanstack/react-query";
+import { userService } from "@/services/mockApi";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — fakebook" }] }),
@@ -63,7 +65,7 @@ function SettingsPage() {
 
             <TabsContent value="privacy" className="space-y-4">
               <Card title="Privacy">
-                <Toggle label="Private profile" hint="Only your followers can see your posts." />
+                <PrivacyToggle user={user} />
                 <Toggle label="Allow follow requests" defaultChecked hint="Requires approval before following." />
                 <Toggle label="Show online status" defaultChecked />
                 <Toggle label="Allow message requests from anyone" />
@@ -131,15 +133,35 @@ function Field({ label, defaultValue, prefix }: { label: string; defaultValue?: 
   );
 }
 
-function Toggle({ label, hint, defaultChecked }: { label: string; hint?: string; defaultChecked?: boolean }) {
+function Toggle({ label, hint, defaultChecked, checked, onCheckedChange }: { label: string; hint?: string; defaultChecked?: boolean; checked?: boolean; onCheckedChange?: (v: boolean) => void }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1.5 border-b last:border-0">
       <div className="min-w-0">
         <div className="text-sm font-medium">{label}</div>
         {hint && <div className="text-xs text-muted-foreground mt-0.5">{hint}</div>}
       </div>
-      <Switch defaultChecked={defaultChecked} />
+      <Switch defaultChecked={defaultChecked} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
+  );
+}
+
+function PrivacyToggle({ user }: { user: NonNullable<ReturnType<typeof useAuthStore.getState>["user"]> }) {
+  const signIn = useAuthStore((s) => s.signIn);
+  const mutation = useMutation({
+    mutationFn: (isPrivate: boolean) => userService.toggleProfilePrivacy(isPrivate),
+    onSuccess: () => {
+      signIn({ ...user, isPrivate: !user.isPrivate });
+      toast.success(user.isPrivate ? "Profile is now public" : "Profile is now private");
+    },
+    onError: () => toast.error("Failed to update privacy"),
+  });
+  return (
+    <Toggle
+      label="Private profile"
+      hint="Only your followers can see your posts."
+      checked={user.isPrivate}
+      onCheckedChange={() => mutation.mutate(!user.isPrivate)}
+    />
   );
 }
 

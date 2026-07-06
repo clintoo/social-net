@@ -109,7 +109,7 @@ function Item({ n }: { n: Notification }) {
     mutationFn: () => notificationService.declineFollowRequest(n.actorId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
-  const Icon = ICON[n.type];
+  const Icon = ICON[n.type] ?? Bell;
   if (!actor) return null;
   return (
     <div className={cn("flex items-start gap-3 p-4 transition-colors", !n.read && "bg-primary-soft/30")}>
