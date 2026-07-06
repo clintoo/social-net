@@ -324,7 +324,7 @@ function Bubble({ m, mine, grouped, isGroup }: { m: Message; mine: boolean; grou
   const { data: author } = useQuery({
     queryKey: ["user", m.authorId],
     queryFn: () => userService.getUser(m.authorId),
-    enabled: isGroup && !mine,
+    enabled: !mine,
   });
 
   return (
@@ -338,7 +338,7 @@ function Bubble({ m, mine, grouped, isGroup }: { m: Message; mine: boolean; grou
         grouped ? "mt-0.5" : "mt-3"
       )}
     >
-      {!mine && isGroup && (
+      {!mine && (
         <div className="w-7 h-7 shrink-0 select-none">
           {!grouped && author && (
             <Link to="/profile/$id" params={{ id: author.id }}>
@@ -352,7 +352,7 @@ function Bubble({ m, mine, grouped, isGroup }: { m: Message; mine: boolean; grou
       )}
       
       <div className="flex flex-col max-w-[70%] md:max-w-[78%]">
-        {!mine && isGroup && !grouped && author && (
+        {!mine && !grouped && author && (
           <span className="text-[10px] text-muted-foreground ml-1.5 mb-0.5 font-semibold">
             {author.name}
           </span>
