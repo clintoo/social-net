@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -10,6 +11,8 @@ import { useUIStore } from "@/stores/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Moon, SunMedium, Bell, Eye, Lock, AccessibilityIcon, User } from "lucide-react";
 import { toast } from "sonner";
+import { useMutation } from "@tanstack/react-query";
+import { userService } from "@/services/mockApi";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — fakebook" }] }),
@@ -18,7 +21,22 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const user = useAuthStore((s) => s.user);
+  const signIn = useAuthStore((s) => s.signIn);
   const { theme, setTheme } = useUIStore();
+  const [displayName, setDisplayName] = useState(user?.name ?? "");
+  const [handle, setHandle] = useState(user?.handle ?? "");
+  const [bio, setBio] = useState(user?.bio ?? "");
+  const [location, setLocation] = useState(user?.location ?? "");
+
+  const saveMutation = useMutation({
+    mutationFn: () => userService.updateProfile({ name: displayName, handle, bio, location }),
+    onSuccess: (updated) => {
+      signIn(updated);
+      toast.success("Profile saved");
+    },
+    onError: () => toast.error("Failed to save profile"),
+  });
+
   if (!user) return null;
   return (
     <AppShell>
@@ -51,19 +69,21 @@ function SettingsPage() {
                   </Avatar>
                   <Button variant="outline" size="sm">Change avatar</Button>
                 </div>
-                <Field label="Display name" defaultValue={user.name} />
-                <Field label="Handle" defaultValue={user.handle} prefix="@" />
-                <Field label="Bio" defaultValue={user.bio} />
-                <Field label="Location" defaultValue={user.location} />
+                <Field label="Display name" value={displayName} onChange={setDisplayName} />
+                <Field label="Handle" value={handle} onChange={setHandle} prefix="@" />
+                <Field label="Bio" value={bio} onChange={setBio} />
+                <Field label="Location" value={location} onChange={setLocation} />
                 <div className="pt-2">
-                  <Button onClick={() => toast.success("Profile saved")}>Save changes</Button>
+                  <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+                    {saveMutation.isPending ? "Saving…" : "Save changes"}
+                  </Button>
                 </div>
               </Card>
             </TabsContent>
 
             <TabsContent value="privacy" className="space-y-4">
               <Card title="Privacy">
-                <Toggle label="Private profile" hint="Only your followers can see your posts." />
+                <PrivacyToggle user={user} />
                 <Toggle label="Allow follow requests" defaultChecked hint="Requires approval before following." />
                 <Toggle label="Show online status" defaultChecked />
                 <Toggle label="Allow message requests from anyone" />
@@ -119,27 +139,47 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function Field({ label, defaultValue, prefix }: { label: string; defaultValue?: string; prefix?: string }) {
+function Field({ label, value, onChange, prefix }: { label: string; value?: string; onChange?: (v: string) => void; prefix?: string }) {
   return (
     <div className="space-y-1.5">
       <Label className="text-xs text-muted-foreground">{label}</Label>
       <div className="flex">
         {prefix && <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 bg-muted text-muted-foreground text-sm">{prefix}</span>}
-        <Input defaultValue={defaultValue} className={prefix ? "rounded-l-none" : ""} />
+        <Input value={value} onChange={(e) => onChange?.(e.target.value)} className={prefix ? "rounded-l-none" : ""} />
       </div>
     </div>
   );
 }
 
-function Toggle({ label, hint, defaultChecked }: { label: string; hint?: string; defaultChecked?: boolean }) {
+function Toggle({ label, hint, defaultChecked, checked, onCheckedChange }: { label: string; hint?: string; defaultChecked?: boolean; checked?: boolean; onCheckedChange?: (v: boolean) => void }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1.5 border-b last:border-0">
       <div className="min-w-0">
         <div className="text-sm font-medium">{label}</div>
         {hint && <div className="text-xs text-muted-foreground mt-0.5">{hint}</div>}
       </div>
-      <Switch defaultChecked={defaultChecked} />
+      <Switch defaultChecked={defaultChecked} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
+  );
+}
+
+function PrivacyToggle({ user }: { user: NonNullable<ReturnType<typeof useAuthStore.getState>["user"]> }) {
+  const signIn = useAuthStore((s) => s.signIn);
+  const mutation = useMutation({
+    mutationFn: (isPrivate: boolean) => userService.toggleProfilePrivacy(isPrivate),
+    onSuccess: () => {
+      signIn({ ...user, isPrivate: !user.isPrivate });
+      toast.success(user.isPrivate ? "Profile is now public" : "Profile is now private");
+    },
+    onError: () => toast.error("Failed to update privacy"),
+  });
+  return (
+    <Toggle
+      label="Private profile"
+      hint="Only your followers can see your posts."
+      checked={user.isPrivate}
+      onCheckedChange={() => mutation.mutate(!user.isPrivate)}
+    />
   );
 }
 

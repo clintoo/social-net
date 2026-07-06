@@ -6,7 +6,6 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 const backendUrl = process.env.BACKEND_URL || "http://localhost:8080";
-const wsBackendUrl = backendUrl.replace(/^http/, "ws");
 
 export default defineConfig({
   plugins: [
@@ -22,14 +21,11 @@ export default defineConfig({
       "/api": {
         target: backendUrl,
         changeOrigin: true,
+        ws: true,
       },
       "/uploads": {
         target: backendUrl,
         changeOrigin: true,
-      },
-      "/ws": {
-        target: wsBackendUrl,
-        ws: true,
       },
     },
   },

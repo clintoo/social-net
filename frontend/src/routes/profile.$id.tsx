@@ -24,7 +24,7 @@ function ProfilePage() {
     queryKey: ["user", id],
     queryFn: () => userService.getUser(id),
   });
-  const { data: followState } = useQuery({
+  const { data: followState, isLoading: followStateLoading } = useQuery({
     queryKey: ["follow-state", id],
     queryFn: () => userService.getFollowState(id),
     enabled: !isOwn,
@@ -46,7 +46,7 @@ function ProfilePage() {
     return <AppShell><div className="h-64 surface-card animate-pulse" /></AppShell>;
   }
 
-  const restricted = user.isPrivate && !isOwn && followState !== "following" && followState !== "mutual";
+  const restricted = user.isPrivate && !isOwn && !followStateLoading && followState !== "following" && followState !== "mutual";
 
   return (
     <AppShell>

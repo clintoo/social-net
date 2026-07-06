@@ -46,6 +46,7 @@ export interface Comment {
   text: string;
   createdAt: string;
   likes: number;
+  liked?: boolean;
 }
 
 export interface Group {

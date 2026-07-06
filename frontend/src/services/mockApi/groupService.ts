@@ -1,5 +1,5 @@
 import { apiRequest } from "../apiClient";
-import type { Group, Post, User } from "@/types";
+import type { Comment, Group, Post, User } from "@/types";
 
 export async function list(filter?: "all" | "yours" | "trending" | "new"): Promise<Group[]> {
   const f = filter ? `?filter=${filter}` : "";
@@ -25,19 +25,50 @@ export async function leave(id: string): Promise<Group> {
 export async function invite(id: string, userId: string): Promise<void> {
   return apiRequest(`/api/groups/${id}/invite`, {
     method: "POST",
-    body: JSON.stringify({ userId }),
+    body: JSON.stringify({ invitee_id: parseInt(userId) }),
   });
 }
 
 export async function createGroup(name: string, description: string): Promise<Group> {
   return apiRequest("/api/groups", {
     method: "POST",
-    body: JSON.stringify({ name, description }),
+    body: JSON.stringify({ title: name, description }),
   });
 }
 
 export async function getPosts(id: string): Promise<Post[]> {
   return apiRequest(`/api/groups/${id}/posts`);
+}
+
+export async function createPost(
+  groupId: string,
+  input: { text: string; image?: string }
+): Promise<{ id: string }> {
+  return apiRequest(`/api/groups/${groupId}/posts`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function toggleLike(groupId: string, postId: string): Promise<{ ok: boolean }> {
+  return apiRequest(`/api/groups/${groupId}/posts/${postId}/like`, {
+    method: "POST",
+  });
+}
+
+export async function getComments(groupId: string, postId: string): Promise<Comment[]> {
+  return apiRequest(`/api/groups/${groupId}/posts/${postId}/comments`);
+}
+
+export async function addComment(
+  groupId: string,
+  postId: string,
+  content: string
+): Promise<{ id: string }> {
+  return apiRequest(`/api/groups/${groupId}/posts/${postId}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ content }),
+  });
 }
 
 export async function getMembers(id: string): Promise<(User & { role: string })[]> {

@@ -1,16 +1,33 @@
 import { apiRequest } from "../apiClient";
 import type { Comment, Post, User } from "@/types";
 
+function normalizePrivacy(posts: Post[]): Post[] {
+  return posts.map((p) => ({
+    ...p,
+    privacy: p.privacy === "almost_private" ? "followers" : p.privacy,
+  }));
+}
+
+function normalizeSinglePost(post: Post): Post {
+  return {
+    ...post,
+    privacy: post.privacy === "almost_private" ? "followers" : post.privacy,
+  };
+}
+
 export async function feed(sort: "latest" | "top" = "latest"): Promise<Post[]> {
-  return apiRequest(`/api/posts/feed?sort=${sort}`);
+  const posts: Post[] = await apiRequest(`/api/posts?sort=${sort}`);
+  return normalizePrivacy(posts);
 }
 
 export async function userPosts(userId: string): Promise<Post[]> {
-  return apiRequest(`/api/posts/user/${userId}`);
+  const posts: Post[] = await apiRequest(`/api/users/${userId}/posts`);
+  return normalizePrivacy(posts);
 }
 
 export async function getPost(id: string): Promise<Post> {
-  return apiRequest(`/api/posts/${id}`);
+  const post: Post = await apiRequest(`/api/posts/${id}`);
+  return normalizeSinglePost(post);
 }
 
 export async function createPost(input: { text: string; image?: string; privacy?: Post["privacy"]; groupId?: string; allowedFollowers?: string[] }): Promise<Post> {
@@ -44,11 +61,12 @@ export async function addComment(postId: string, text: string, parentId?: string
 }
 
 export async function getAuthor(id: string): Promise<User> {
-  return apiRequest(`/api/posts/author/${id}`);
+  return apiRequest(`/api/users/${id}`);
 }
 
 export async function getSavedPosts(): Promise<Post[]> {
-  return apiRequest("/api/posts/saved");
+  const posts: Post[] = await apiRequest("/api/saved");
+  return normalizePrivacy(posts);
 }
 
 export async function toggleCommentLike(commentId: string): Promise<{ ok: boolean }> {

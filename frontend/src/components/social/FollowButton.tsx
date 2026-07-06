@@ -66,7 +66,12 @@ export function PersonRow({ userId }: { userId: string }) {
     queryKey: ["user", userId],
     queryFn: () => userService.getUser(userId),
   });
+  const { data: followState } = useQuery({
+    queryKey: ["follow-state", userId],
+    queryFn: () => userService.getFollowState(userId),
+  });
   if (!user) return null;
+  if (user.isPrivate && followState !== "following" && followState !== "mutual") return null;
   return (
     <div className="flex items-center gap-3 py-2">
       <Link to="/profile/$id" params={{ id: user.id }}>

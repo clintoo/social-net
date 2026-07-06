@@ -5,10 +5,11 @@ import {
   createRootRouteWithContext,
   useRouter,
   useNavigate,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { useAuthStore } from "@/stores/auth";
 import { authService } from "@/services/mockApi";
@@ -44,7 +45,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportError(error, { boundary: "tanstack_root_error_component" });
+    reportError(error);
   }, [error]);
 
   return (
@@ -89,9 +90,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "fakebook — Social, reimagined" },
-      { name: "description", content: "fakebook is a modern social network for communities, conversations, and connection." },
+      {
+        name: "description",
+        content:
+          "fakebook is a modern social network for communities, conversations, and connection.",
+      },
       { property: "og:title", content: "fakebook — Social, reimagined" },
-      { property: "og:description", content: "fakebook is a modern social network for communities, conversations, and connection." },
+      {
+        property: "og:description",
+        content:
+          "fakebook is a modern social network for communities, conversations, and connection.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -128,7 +137,10 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const { signIn, signOut } = useAuthStore();
+  const isAuthed = useAuthStore((s) => s.isAuthed);
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [sessionChecked, setSessionChecked] = useState(false);
 
   useEffect(() => {
     // Verify session on mount
@@ -139,14 +151,21 @@ function RootComponent() {
       })
       .catch(() => {
         signOut();
-        const path = window.location.pathname;
-        if (path !== "/login" && path !== "/register" && path !== "/forgot-password") {
-          navigate({ to: "/login" });
-        }
+      })
+      .finally(() => {
+        setSessionChecked(true);
       });
-  }, [signIn, signOut, navigate]);
+  }, [signIn, signOut]);
 
-  const isAuthed = useAuthStore((s) => s.isAuthed);
+  useEffect(() => {
+    if (!sessionChecked) return;
+    const isAuthPage =
+      pathname === "/login" || pathname === "/register" || pathname === "/forgot-password";
+    if (!isAuthed && !isAuthPage) {
+      toast.error("Please sign in to continue.");
+      navigate({ to: "/login" });
+    }
+  }, [isAuthed, navigate, pathname, sessionChecked]);
 
   useEffect(() => {
     if (!isAuthed) return;
@@ -160,7 +179,9 @@ function RootComponent() {
         const currentPath = window.location.pathname;
         const isCurrentThread = currentPath === `/messages/${payload.data.conversationId}`;
         if (!isCurrentThread) {
-          toast.info(`New message: ${payload.data.text.slice(0, 30)}${payload.data.text.length > 30 ? "..." : ""}`);
+          toast.info(
+            `New message: ${payload.data.text.slice(0, 30)}${payload.data.text.length > 30 ? "..." : ""}`,
+          );
         }
         queryClient.invalidateQueries({ queryKey: ["conversations"] });
         queryClient.invalidateQueries({ queryKey: ["messages", payload.data.conversationId] });

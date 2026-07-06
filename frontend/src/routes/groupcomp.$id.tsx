@@ -1,0 +1,487 @@
+import { useState } from "react";
+import { createFileRoute, useParams } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Users,
+  MessageSquare,
+  Settings,
+  Search,
+  Plus,
+  MoreHorizontal,
+  Loader2,
+  AlertCircle,
+  Heart,
+  MessageCircle,
+  Send,
+} from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
+import { groupService } from "@/services/mockApi";
+import type { Post, User, Comment } from "@/types";
+import { Button } from "@/components/ui/button";
+import { fmtCount } from "@/lib/format";
+
+type GroupPost = Post & {
+  author?: {
+    firstName?: string;
+    lastName?: string;
+    avatar?: string;
+  };
+};
+
+type GroupMember = User & {
+  role: string;
+  firstName?: string;
+  lastName?: string;
+};
+
+type GroupComment = Comment & {
+  author?: {
+    firstName?: string;
+    lastName?: string;
+    avatar?: string;
+  };
+};
+
+export const Route = createFileRoute("/groupcomp/$id")({
+  head: () => ({ meta: [{ title: "Group Test Component — fakebook" }] }),
+  component: GroupPage,
+});
+
+function GroupPage() {
+  const { id } = useParams({ from: "/groupcomp/$id" });
+  const [activeTab, setActiveTab] = useState("posts");
+  const [newPostText, setNewPostText] = useState("");
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+  const qc = useQueryClient();
+
+  const { data: group, isLoading, error } = useQuery({
+    queryKey: ["group", id],
+    queryFn: () => groupService.get(id),
+  });
+
+  const canViewPosts = group?.membership === "member" || group?.membership === "owner";
+  const canPost = group?.membership === "member" || group?.membership === "owner";
+
+  const { data: posts = [] } = useQuery({
+    queryKey: ["group-posts", id],
+    queryFn: async () => (await groupService.getPosts(id)) as GroupPost[],
+    enabled: Boolean(canViewPosts),
+  });
+
+  const { data: members = [] } = useQuery({
+    queryKey: ["group-members", id],
+    queryFn: async () => (await groupService.getMembers(id)) as GroupMember[],
+    enabled: Boolean(group),
+  });
+
+  const join = useMutation({
+    mutationFn: () => groupService.join(id),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["group", id] }),
+        qc.invalidateQueries({ queryKey: ["groups"] }),
+        qc.invalidateQueries({ queryKey: ["group-posts", id] }),
+      ]);
+    },
+  });
+
+  const leave = useMutation({
+    mutationFn: () => groupService.leave(id),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["group", id] }),
+        qc.invalidateQueries({ queryKey: ["groups"] }),
+        qc.invalidateQueries({ queryKey: ["group-posts", id] }),
+      ]);
+    },
+  });
+
+  const createPost = useMutation({
+    mutationFn: (text: string) => groupService.createPost(id, { text }),
+    onSuccess: async () => {
+      setNewPostText("");
+      await qc.invalidateQueries({ queryKey: ["group-posts", id] });
+    },
+  });
+
+  const toggleLike = useMutation({
+    mutationFn: (postId: string) => groupService.toggleLike(id, postId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["group-posts", id] });
+    },
+  });
+
+  const addComment = useMutation({
+    mutationFn: ({ postId, content }: { postId: string; content: string }) =>
+      groupService.addComment(id, postId, content),
+    onSuccess: async (_data, variables) => {
+      setCommentInputs((prev) => ({ ...prev, [variables.postId]: "" }));
+      await qc.invalidateQueries({ queryKey: ["group-posts", id] });
+      await qc.invalidateQueries({ queryKey: ["group-comments", id] });
+    },
+  });
+
+  const tabs = [
+    { id: "posts", label: "Posts", icon: MessageSquare },
+    { id: "members", label: "Members", icon: Users },
+    { id: "settings", label: "Settings", icon: Settings },
+  ];
+
+  function toggleComments(postId: string) {
+    setExpandedComments((prev) => {
+      const next = new Set(prev);
+      if (next.has(postId)) next.delete(postId);
+      else next.add(postId);
+      return next;
+    });
+  }
+
+  if (isLoading) {
+    return (
+      <AppShell>
+        <div className="h-64 surface-card animate-pulse" />
+      </AppShell>
+    );
+  }
+
+  if (error || !group) {
+    return (
+      <AppShell>
+        <div className="surface-card p-6 flex items-center gap-3 text-destructive">
+          <AlertCircle className="h-5 w-5" />
+          <p>Unable to load group details.</p>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const groupNameInitial = group.name?.charAt(0)?.toUpperCase() || "G";
+
+  return (
+    <AppShell>
+      <div className="max-w-4xl mx-auto p-4 font-sans bg-gray-50 min-h-screen">
+        {/* Cover Image */}
+        <div className="relative rounded-xl overflow-hidden shadow-md">
+          <img src={group.cover} alt="Group cover" className="w-full h-48 object-cover" />
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4 flex items-end gap-4">
+            <div className="w-16 h-16 rounded-full border-2 border-white shadow-md overflow-hidden bg-white flex items-center justify-center text-xl font-semibold">
+              {group.icon ? (
+                <img src={group.icon} alt="Group avatar" className="w-full h-full object-cover" />
+              ) : (
+                <span>{groupNameInitial}</span>
+              )}
+            </div>
+            <div className="text-white">
+              <h1 className="text-2xl font-bold">{group.name}</h1>
+              <p className="text-sm opacity-90">
+                {fmtCount(group.members)} members · {posts.length} posts
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Group Options & Description */}
+        <div className="bg-white rounded-xl shadow-sm p-4 mt-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <p className="text-gray-600 text-sm">{group.description}</p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {group.membership === "none" && (
+              <Button
+                onClick={() => join.mutate()}
+                disabled={join.isPending}
+                className="inline-flex items-center gap-1 rounded-full"
+              >
+                {join.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                Join Group
+              </Button>
+            )}
+            {group.membership === "member" && (
+              <Button variant="secondary" onClick={() => leave.mutate()} disabled={leave.isPending}>
+                {leave.isPending ? <Loader2 size={16} className="animate-spin" /> : null}
+                Joined
+              </Button>
+            )}
+            {group.membership === "owner" && <Button variant="outline">Owner</Button>}
+            {group.membership === "pending" && (
+              <Button variant="outline" disabled>
+                Request sent
+              </Button>
+            )}
+            {group.membership === "invited" && (
+              <Button onClick={() => join.mutate()} disabled={join.isPending}>
+                {join.isPending ? <Loader2 size={16} className="animate-spin" /> : null}
+                Accept invitation
+              </Button>
+            )}
+            <button className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+              <MoreHorizontal size={20} className="text-gray-600" />
+            </button>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex items-center border-b border-gray-200 mt-4 bg-white rounded-t-xl shadow-sm overflow-hidden">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-all relative ${
+                  activeTab === tab.id ? "text-blue-600" : "text-gray-500 hover:text-gray-700"
+                }`}
+              >
+                <Icon size={18} />
+                {tab.label}
+                {activeTab === tab.id && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+                )}
+              </button>
+            );
+          })}
+          <div className="ml-auto px-4">
+            <button className="p-1.5 hover:bg-gray-100 rounded-full transition-colors">
+              <Search size={18} className="text-gray-500" />
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Content */}
+        <div className="bg-white rounded-b-xl shadow-sm p-4 mt-0.5">
+          {activeTab === "posts" && (
+            <div className="space-y-4">
+              {/* Create Post Form */}
+              {canPost && (
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <textarea
+                    value={newPostText}
+                    onChange={(e) => setNewPostText(e.target.value)}
+                    placeholder="What's on your mind?"
+                    rows={3}
+                    className="w-full resize-none border-0 outline-none text-sm placeholder-gray-400"
+                  />
+                  <div className="flex justify-end mt-2">
+                    <Button
+                      onClick={() => {
+                        if (newPostText.trim()) createPost.mutate(newPostText.trim());
+                      }}
+                      disabled={!newPostText.trim() || createPost.isPending}
+                      size="sm"
+                    >
+                      {createPost.isPending ? (
+                        <Loader2 size={14} className="animate-spin mr-1" />
+                      ) : null}
+                      Post
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {!canViewPosts && (
+                <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                  Join this group to see posts.
+                </div>
+              )}
+              {canViewPosts && posts.length === 0 && (
+                <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                  No posts in this group yet.
+                </div>
+              )}
+              {canViewPosts &&
+                posts.map((post) => {
+                  const authorName = `${post.author?.firstName ?? ""} ${post.author?.lastName ?? ""}`.trim();
+                  const displayName = authorName || "Member";
+                  return (
+                    <div key={post.id} className="border-b border-gray-100 last:border-0 pb-4 last:pb-0">
+                      <div className="flex items-center gap-2 text-sm">
+                        {post.author?.avatar ? (
+                          <img
+                            src={post.author.avatar}
+                            alt={displayName}
+                            className="w-8 h-8 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 font-semibold">
+                            {displayName.charAt(0)}
+                          </div>
+                        )}
+                        <span className="font-medium text-gray-800">{displayName}</span>
+                        <span className="text-gray-400">·</span>
+                        <span className="text-gray-400">{new Date(post.createdAt).toLocaleString()}</span>
+                      </div>
+                      <p className="mt-2 text-gray-700">{post.text}</p>
+
+                      {/* Actions: Like & Comment */}
+                      <div className="mt-3 flex items-center gap-4 text-sm">
+                        <button
+                          onClick={() => toggleLike.mutate(post.id)}
+                          className={`flex items-center gap-1 transition-colors ${
+                            post.liked ? "text-red-500" : "text-gray-500 hover:text-red-500"
+                          }`}
+                        >
+                          <Heart
+                            size={16}
+                            fill={post.liked ? "currentColor" : "none"}
+                          />
+                          {post.likes}
+                        </button>
+                        <button
+                          onClick={() => toggleComments(post.id)}
+                          className="flex items-center gap-1 text-gray-500 hover:text-blue-500 transition-colors"
+                        >
+                          <MessageCircle size={16} />
+                          {post.comments}
+                        </button>
+                      </div>
+
+                      {/* Comments Section */}
+                      {expandedComments.has(post.id) && (
+                        <CommentsSection
+                          groupId={id}
+                          postId={post.id}
+                          commentInput={commentInputs[post.id] || ""}
+                          onCommentInputChange={(val) =>
+                            setCommentInputs((prev) => ({ ...prev, [post.id]: val }))
+                          }
+                          onAddComment={() => {
+                            const content = (commentInputs[post.id] || "").trim();
+                            if (content) addComment.mutate({ postId: post.id, content });
+                          }}
+                          isAdding={addComment.isPending}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+
+          {activeTab === "members" && (
+            <div className="space-y-3">
+              {members.length === 0 && (
+                <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                  No members found.
+                </div>
+              )}
+              {members.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  <img
+                    src={member.avatar}
+                    alt={member.name ?? `${member.firstName ?? ""} ${member.lastName ?? ""}`.trim()}
+                    className="w-10 h-10 rounded-full object-cover"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-gray-800">
+                      {member.name ?? `${member.firstName ?? ""} ${member.lastName ?? ""}`.trim()}
+                    </p>
+                    <p className="text-sm text-gray-500">{member.role}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === "settings" && (
+            <div className="space-y-4 text-gray-600">
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-medium text-gray-800">Group Settings</h3>
+                <p className="text-sm mt-1">Manage group name, description, privacy, and more.</p>
+                <button className="mt-3 px-4 py-2 bg-gray-200 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors">
+                  Edit Settings
+                </button>
+              </div>
+              <div className="p-4 bg-red-50 rounded-lg border border-red-100">
+                <h3 className="font-medium text-red-700">Danger Zone</h3>
+                <p className="text-sm text-red-600 mt-1">Delete this group permanently.</p>
+                <button className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
+                  Delete Group
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+function CommentsSection({
+  groupId,
+  postId,
+  commentInput,
+  onCommentInputChange,
+  onAddComment,
+  isAdding,
+}: {
+  groupId: string;
+  postId: string;
+  commentInput: string;
+  onCommentInputChange: (val: string) => void;
+  onAddComment: () => void;
+  isAdding: boolean;
+}) {
+  const { data: comments = [] } = useQuery({
+    queryKey: ["group-comments", groupId, postId],
+    queryFn: async () =>
+      (await groupService.getComments(groupId, postId)) as unknown as GroupComment[],
+  });
+
+  return (
+    <div className="mt-3 pl-4 border-l-2 border-gray-100 space-y-3">
+      {comments.map((comment) => {
+        const authorName = `${comment.author?.firstName ?? ""} ${comment.author?.lastName ?? ""}`.trim();
+        const displayName = authorName || "Member";
+        return (
+          <div key={comment.id} className="text-sm">
+            <div className="flex items-center gap-2">
+              {comment.author?.avatar ? (
+                <img
+                  src={comment.author.avatar}
+                  alt={displayName}
+                  className="w-6 h-6 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 font-semibold text-xs">
+                  {displayName.charAt(0)}
+                </div>
+              )}
+              <span className="font-medium text-gray-700">{displayName}</span>
+              <span className="text-gray-400">·</span>
+              <span className="text-gray-400 text-xs">
+                {new Date(comment.createdAt).toLocaleString()}
+              </span>
+            </div>
+            <p className="mt-1 text-gray-600 ml-8">{comment.text}</p>
+          </div>
+        );
+      })}
+      <div className="flex items-center gap-2">
+        <input
+          value={commentInput}
+          onChange={(e) => onCommentInputChange(e.target.value)}
+          placeholder="Write a comment..."
+          className="flex-1 border border-gray-200 rounded-full px-3 py-1.5 text-sm outline-none focus:border-blue-400"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && commentInput.trim()) onAddComment();
+          }}
+        />
+        <button
+          onClick={onAddComment}
+          disabled={!commentInput.trim() || isAdding}
+          className="p-1.5 text-blue-500 hover:text-blue-700 disabled:text-gray-300 transition-colors"
+        >
+          {isAdding ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <Send size={16} />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}

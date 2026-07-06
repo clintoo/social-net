@@ -25,9 +25,10 @@ export async function sendMessage(conversationId: string, text: string): Promise
 }
 
 export async function startConversation(kind: "dm" | "group", participantIds: string[], title?: string): Promise<Conversation> {
+  const participantIDs = participantIds.map((id) => parseInt(id));
   return apiRequest("/api/conversations", {
     method: "POST",
-    body: JSON.stringify({ kind, participantIds, title }),
+    body: JSON.stringify({ kind, participantIds: participantIDs, title }),
   });
 }
 
@@ -42,15 +43,16 @@ export function subscribe(conversationId: string, fn: Listener) {
 
 export function getParticipants(c: Conversation): User[] {
   return c.participantIds.map((id) => {
-    const cached = userCache.get(id);
+    const idStr = String(id);
+    const cached = userCache.get(idStr);
     if (cached) return cached;
     
     // Return a temporary user object to prevent UI crashes if cache is warming
     return {
-      id,
+      id: idStr,
       name: "Fakebook User",
-      handle: "user_" + id.slice(0, 4),
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + id,
+      handle: "user_" + idStr.slice(0, 4),
+      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + idStr,
       isPrivate: false,
       followers: 0,
       following: 0,

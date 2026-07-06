@@ -22,7 +22,7 @@ import { Route as EventsRouteImport } from './routes/events'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProfileIdRouteImport } from './routes/profile.$id'
 import { Route as MessagesIdRouteImport } from './routes/messages.$id'
-import { Route as GroupsIdRouteImport } from './routes/groups.$id'
+import { Route as GroupcompIdRouteImport } from './routes/groupcomp.$id'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
@@ -89,10 +89,10 @@ const MessagesIdRoute = MessagesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => MessagesRoute,
 } as any)
-const GroupsIdRoute = GroupsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => GroupsRoute,
+const GroupcompIdRoute = GroupcompIdRouteImport.update({
+  id: '/groupcomp/$id',
+  path: '/groupcomp/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -100,14 +100,14 @@ export interface FileRoutesByFullPath {
   '/events': typeof EventsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/groups': typeof GroupsRouteWithChildren
+  '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/register': typeof RegisterRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
-  '/groups/$id': typeof GroupsIdRoute
+  '/groupcomp/$id': typeof GroupcompIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/profile/$id': typeof ProfileIdRoute
 }
@@ -116,14 +116,14 @@ export interface FileRoutesByTo {
   '/events': typeof EventsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/groups': typeof GroupsRouteWithChildren
+  '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/register': typeof RegisterRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
-  '/groups/$id': typeof GroupsIdRoute
+  '/groupcomp/$id': typeof GroupcompIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/profile/$id': typeof ProfileIdRoute
 }
@@ -133,14 +133,14 @@ export interface FileRoutesById {
   '/events': typeof EventsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/groups': typeof GroupsRouteWithChildren
+  '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/register': typeof RegisterRoute
   '/saved': typeof SavedRoute
   '/settings': typeof SettingsRoute
-  '/groups/$id': typeof GroupsIdRoute
+  '/groupcomp/$id': typeof GroupcompIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/profile/$id': typeof ProfileIdRoute
 }
@@ -158,7 +158,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/saved'
     | '/settings'
-    | '/groups/$id'
+    | '/groupcomp/$id'
     | '/messages/$id'
     | '/profile/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -174,7 +174,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/saved'
     | '/settings'
-    | '/groups/$id'
+    | '/groupcomp/$id'
     | '/messages/$id'
     | '/profile/$id'
   id:
@@ -190,7 +190,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/saved'
     | '/settings'
-    | '/groups/$id'
+    | '/groupcomp/$id'
     | '/messages/$id'
     | '/profile/$id'
   fileRoutesById: FileRoutesById
@@ -200,13 +200,14 @@ export interface RootRouteChildren {
   EventsRoute: typeof EventsRoute
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
-  GroupsRoute: typeof GroupsRouteWithChildren
+  GroupsRoute: typeof GroupsRoute
   LoginRoute: typeof LoginRoute
   MessagesRoute: typeof MessagesRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
   RegisterRoute: typeof RegisterRoute
   SavedRoute: typeof SavedRoute
   SettingsRoute: typeof SettingsRoute
+  GroupcompIdRoute: typeof GroupcompIdRoute
   ProfileIdRoute: typeof ProfileIdRoute
 }
 
@@ -303,26 +304,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesIdRouteImport
       parentRoute: typeof MessagesRoute
     }
-    '/groups/$id': {
-      id: '/groups/$id'
-      path: '/$id'
-      fullPath: '/groups/$id'
-      preLoaderRoute: typeof GroupsIdRouteImport
-      parentRoute: typeof GroupsRoute
+    '/groupcomp/$id': {
+      id: '/groupcomp/$id'
+      path: '/groupcomp/$id'
+      fullPath: '/groupcomp/$id'
+      preLoaderRoute: typeof GroupcompIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
-
-interface GroupsRouteChildren {
-  GroupsIdRoute: typeof GroupsIdRoute
-}
-
-const GroupsRouteChildren: GroupsRouteChildren = {
-  GroupsIdRoute: GroupsIdRoute,
-}
-
-const GroupsRouteWithChildren =
-  GroupsRoute._addFileChildren(GroupsRouteChildren)
 
 interface MessagesRouteChildren {
   MessagesIdRoute: typeof MessagesIdRoute
@@ -341,13 +331,14 @@ const rootRouteChildren: RootRouteChildren = {
   EventsRoute: EventsRoute,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
-  GroupsRoute: GroupsRouteWithChildren,
+  GroupsRoute: GroupsRoute,
   LoginRoute: LoginRoute,
   MessagesRoute: MessagesRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
   RegisterRoute: RegisterRoute,
   SavedRoute: SavedRoute,
   SettingsRoute: SettingsRoute,
+  GroupcompIdRoute: GroupcompIdRoute,
   ProfileIdRoute: ProfileIdRoute,
 }
 export const routeTree = rootRouteImport

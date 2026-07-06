@@ -20,6 +20,18 @@ export async function markRead(id: string): Promise<Notification> {
 }
 
 export async function unreadCount(): Promise<number> {
-  const res = await apiRequest<{ count: number }>("/api/notifications/unread-count");
+  const res = await apiRequest<{ count: number }>("/api/notifications/unread");
   return res.count;
+}
+
+export async function acceptFollowRequest(followerId: string): Promise<void> {
+  await apiRequest(`/api/follow-requests/${followerId}/accept`, {
+    method: "POST",
+  });
+}
+
+export async function declineFollowRequest(followerId: string): Promise<void> {
+  await apiRequest(`/api/follow-requests/${followerId}/decline`, {
+    method: "POST",
+  });
 }

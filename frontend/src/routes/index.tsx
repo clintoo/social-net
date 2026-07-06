@@ -75,6 +75,7 @@ function Tab({ label, active, onClick, icon }: { label: string; active: boolean;
 }
 
 function ActivityRail() {
+  const me = useAuthStore((s) => s.user);
   const { data: people = [] } = useQuery({
     queryKey: ["activity-rail"],
     queryFn: () => userService.listUsers(),
@@ -88,7 +89,7 @@ function ActivityRail() {
           </div>
           <div className="text-[11px] text-muted-foreground mt-1">Your story</div>
         </div>
-        {people.slice(0, 14).map((u) => (
+        {people.filter((u) => !u.isPrivate || u.id === me?.id).slice(0, 14).map((u) => (
           <Link to="/profile/$id" params={{ id: u.id }} key={u.id} className="shrink-0 w-20 text-center group">
             <div className="h-14 w-14 mx-auto rounded-full p-[2px] bg-gradient-to-br from-primary to-fuchsia-500">
               <Avatar className="h-full w-full border-2 border-background">

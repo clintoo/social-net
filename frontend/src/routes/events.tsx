@@ -115,7 +115,7 @@ function EventsPage() {
                 >
                   <option value="">Select a group you are in...</option>
                   {myGroups.map((g) => (
-                    <option key={g.id} value={g.id}>{g.title}</option>
+                    <option key={g.id} value={g.id}>{g.name}</option>
                   ))}
                 </select>
                 {myGroups.length === 0 && (

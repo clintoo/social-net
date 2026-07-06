@@ -42,6 +42,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["feed"] });
+      qc.invalidateQueries({ queryKey: ["user-posts"] });
       if (groupId) {
         qc.invalidateQueries({ queryKey: ["group-posts", groupId] });
       }

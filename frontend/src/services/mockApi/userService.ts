@@ -14,7 +14,7 @@ export async function getUser(id: string): Promise<User> {
 
 export async function listUsers(query?: string): Promise<User[]> {
   const q = query ? `?q=${encodeURIComponent(query)}` : "";
-  const users = await apiRequest<User[]>(`/api/users${q}`);
+  const users = await apiRequest<User[]>(`/api/search${q}`);
   for (const u of users) {
     userCache.set(u.id, u);
   }
@@ -27,7 +27,7 @@ if (typeof window !== "undefined") {
 }
 
 export async function suggested(limit = 5): Promise<User[]> {
-  const users = await apiRequest<User[]>(`/api/users/suggested?limit=${limit}`);
+  const users = await apiRequest<User[]>(`/api/users/0/suggested?limit=${limit}`);
   for (const u of users) {
     userCache.set(u.id, u);
   }
@@ -47,15 +47,15 @@ export async function follow(id: string): Promise<FollowState> {
 }
 
 export async function unfollow(id: string): Promise<FollowState> {
-  const res = await apiRequest<{ state: FollowState }>(`/api/users/${id}/unfollow`, {
-    method: "POST",
+  const res = await apiRequest<{ state: FollowState }>(`/api/users/${id}/follow`, {
+    method: "DELETE",
   });
   return res.state;
 }
 
 export async function cancelRequest(id: string): Promise<FollowState> {
-  const res = await apiRequest<{ state: FollowState }>(`/api/users/${id}/cancel`, {
-    method: "POST",
+  const res = await apiRequest<{ state: FollowState }>(`/api/users/${id}/follow`, {
+    method: "DELETE",
   });
   return res.state;
 }
@@ -76,9 +76,24 @@ export async function listFollowing(id: string): Promise<User[]> {
   return users;
 }
 
+export async function updateProfile(data: {
+  name?: string;
+  handle?: string;
+  bio?: string;
+  location?: string;
+}): Promise<User> {
+  return apiRequest<User>("/api/users/me", {
+    method: "PATCH",
+    body: JSON.stringify({
+      nickname: data.handle,
+      aboutMe: data.bio,
+    }),
+  });
+}
+
 export async function toggleProfilePrivacy(isPrivate: boolean): Promise<{ ok: boolean }> {
-  return apiRequest("/api/users/privacy", {
-    method: "PUT",
+  return apiRequest("/api/users/me/privacy", {
+    method: "PATCH",
     body: JSON.stringify({ isPrivate }),
   });
 }

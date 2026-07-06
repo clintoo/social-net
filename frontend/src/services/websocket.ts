@@ -14,7 +14,7 @@ class WebSocketManager {
 
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const host = window.location.host;
-    const wsUrl = `${proto}//${host}/ws`;
+    const wsUrl = `${proto}//${host}/api/ws`;
 
     this.socket = new WebSocket(wsUrl);
 
