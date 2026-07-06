@@ -96,9 +96,18 @@ function List({ items, loading }: { items: Notification[]; loading: boolean }) {
 }
 
 function Item({ n }: { n: Notification }) {
+  const qc = useQueryClient();
   const { data: actor } = useQuery({
     queryKey: ["user", n.actorId],
     queryFn: () => userService.getUser(n.actorId),
+  });
+  const accept = useMutation({
+    mutationFn: () => notificationService.acceptFollowRequest(n.actorId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+  const decline = useMutation({
+    mutationFn: () => notificationService.declineFollowRequest(n.actorId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
   const Icon = ICON[n.type];
   if (!actor) return null;
@@ -118,8 +127,8 @@ function Item({ n }: { n: Notification }) {
         <div className="text-xs text-muted-foreground mt-0.5">{relTime(n.createdAt)}</div>
         {n.type === "follow_request" && (
           <div className="flex gap-2 mt-2">
-            <Button size="sm">Accept</Button>
-            <Button size="sm" variant="outline">Decline</Button>
+            <Button size="sm" disabled={accept.isPending} onClick={() => accept.mutate()}>Accept</Button>
+            <Button size="sm" variant="outline" disabled={decline.isPending} onClick={() => decline.mutate()}>Decline</Button>
           </div>
         )}
       </div>
