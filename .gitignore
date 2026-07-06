@@ -18,6 +18,7 @@ node_modules/
 /backend/server
 /backend/backend
 /backend/uploads/
+/backend/tmp/
 
 # SQLite Databases & journaling files
 *.db
