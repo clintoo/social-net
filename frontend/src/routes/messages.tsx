@@ -29,6 +29,9 @@ function Layout({ selectedId }: { selectedId?: string }) {
 
   const [newMsgOpen, setNewMsgOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [chatMode, setChatMode] = useState<"dm" | "group">("dm");
+  const [groupName, setGroupName] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const me = useAuthStore((s) => s.user);
   const qc = useQueryClient();
 
@@ -51,15 +54,37 @@ function Layout({ selectedId }: { selectedId?: string }) {
     u.handle.toLowerCase().includes(searchQuery.toLowerCase())
   ));
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const startChat = useMutation({
-    mutationFn: (otherId: string) => chatService.startConversation("dm", [otherId]),
+    mutationFn: async () => {
+      if (chatMode === "dm") {
+        const id = selectedIds.values().next().value;
+        if (!id) throw new Error("no user selected");
+        return chatService.startConversation("dm", [id]);
+      }
+      return chatService.startConversation("group", Array.from(selectedIds), groupName || undefined);
+    },
     onSuccess: (newConvo) => {
       setNewMsgOpen(false);
       setSearchQuery("");
+      setGroupName("");
+      setSelectedIds(new Set());
       qc.invalidateQueries({ queryKey: ["conversations"] });
       navigate({ to: "/messages/$id", params: { id: newConvo.id } });
     },
   });
+
+  const canStart = chatMode === "dm"
+    ? selectedIds.size === 1
+    : selectedIds.size >= 1 && groupName.trim().length > 0;
 
   return (
     <div className="min-h-dvh flex bg-background">
@@ -97,46 +122,114 @@ function Layout({ selectedId }: { selectedId?: string }) {
           <div className="bg-background border rounded-2xl w-full max-w-md shadow-2xl p-6 relative animate-in zoom-in-95 duration-200 flex flex-col max-h-[80vh]">
             <h2 className="text-lg font-bold mb-4">New Message</h2>
             <button 
-              onClick={() => { setNewMsgOpen(false); setSearchQuery(""); }}
+              onClick={() => { setNewMsgOpen(false); setSearchQuery(""); setGroupName(""); setSelectedIds(new Set()); }}
               className="absolute top-4 right-4 text-muted-foreground hover:text-foreground text-sm font-medium"
             >
               Cancel
             </button>
+
+            {/* Mode Toggle */}
+            <div className="flex rounded-lg border p-0.5 mb-4 bg-muted/40">
+              <button
+                onClick={() => setChatMode("dm")}
+                className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-colors ${chatMode === "dm" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Direct Message
+              </button>
+              <button
+                onClick={() => setChatMode("group")}
+                className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-colors ${chatMode === "group" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Group Chat
+              </button>
+            </div>
+
+            {chatMode === "group" && (
+              <input
+                type="text"
+                placeholder="Group name..."
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                className="h-9 w-full rounded-lg border bg-muted/45 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 mb-4"
+              />
+            )}
+
             <div className="relative mb-4">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input 
                 type="text"
-                placeholder="Search followers/following..."
+                placeholder="Search people..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="h-9 w-full rounded-lg border bg-muted/45 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
+
+            {chatMode === "group" && selectedIds.size > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {Array.from(selectedIds).map((id) => {
+                  const u = candidates.find((c) => c.id === id);
+                  if (!u) return null;
+                  return (
+                    <span key={id} className="inline-flex items-center gap-1 bg-primary/10 text-primary text-xs font-medium px-2 py-1 rounded-full">
+                      {u.name}
+                      <button onClick={() => toggleSelect(id)} className="hover:text-destructive">&times;</button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="flex-1 overflow-y-auto space-y-2 scrollbar-thin">
               {candidates.length === 0 ? (
                 <div className="text-center py-8 text-sm text-muted-foreground">
                   No followers or followed users found.
                 </div>
               ) : (
-                candidates.map((user) => (
-                  <button
-                    key={user.id}
-                    onClick={() => startChat.mutate(user.id)}
-                    disabled={startChat.isPending}
-                    className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-accent text-left transition-colors"
-                  >
-                    <Avatar className="h-10 w-10">
-                      <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback>{user.name[0]}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-sm truncate">{user.name}</div>
-                      <div className="text-xs text-muted-foreground truncate">@{user.handle}</div>
-                    </div>
-                  </button>
-                ))
+                candidates.map((user) => {
+                  const isSelected = selectedIds.has(user.id);
+                  return (
+                    <button
+                      key={user.id}
+                      onClick={() => {
+                        if (chatMode === "dm") {
+                          setSelectedIds(new Set([user.id]));
+                          startChat.mutate();
+                        } else {
+                          toggleSelect(user.id);
+                        }
+                      }}
+                      disabled={chatMode === "dm" && startChat.isPending}
+                      className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-accent text-left transition-colors"
+                    >
+                      {chatMode === "group" && (
+                        <div className={`h-5 w-5 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${isSelected ? "bg-primary border-primary" : "border-muted-foreground/40"}`}>
+                          {isSelected && <span className="text-primary-foreground text-xs font-bold">&#10003;</span>}
+                        </div>
+                      )}
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={user.avatar} alt={user.name} />
+                        <AvatarFallback>{user.name[0]}</AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-sm truncate">{user.name}</div>
+                        <div className="text-xs text-muted-foreground truncate">@{user.handle}</div>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
+
+            {chatMode === "group" && (
+              <button
+                onClick={() => startChat.mutate()}
+                disabled={!canStart || startChat.isPending}
+                className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+              >
+                {startChat.isPending ? "Creating..." : `Create Group Chat (${selectedIds.size})`}
+              </button>
+            )}
           </div>
         </div>
       )}
