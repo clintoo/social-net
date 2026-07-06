@@ -27,6 +27,7 @@ export function PostCard({ post }: { post: Post }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
+  const [sharePrivacy, setSharePrivacy] = useState<Post["privacy"]>("public");
   const [optimistic, setOptimistic] = useState<{ liked: boolean; likes: number } | null>(null);
 
   const { data: comments = [], isLoading: commentsLoading } = useQuery({
@@ -73,7 +74,7 @@ export function PostCard({ post }: { post: Post }) {
     mutationFn: () => postService.createPost({
       text: `Shared from @${author?.handle}:\n\n${post.text}`,
       image: post.image,
-      privacy: "public",
+      privacy: sharePrivacy,
     }),
     onSuccess: () => {
       setShareOpen(false);
@@ -221,7 +222,26 @@ export function PostCard({ post }: { post: Post }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-background border rounded-2xl w-full max-w-sm shadow-2xl p-6 relative animate-in zoom-in-95 duration-200">
             <h2 className="text-lg font-bold mb-2">Share Post</h2>
-            <p className="text-sm text-muted-foreground mb-6">Would you like to share this post to your public feed?</p>
+            <p className="text-sm text-muted-foreground mb-4">Choose privacy for the shared post:</p>
+            <div className="flex flex-col gap-2 mb-6">
+              {(Object.keys(PRIVACY) as Array<keyof typeof PRIVACY>).map((k) => {
+                const ItemIcon = PRIVACY[k].Icon;
+                return (
+                  <button
+                    key={k}
+                    onClick={() => setSharePrivacy(k)}
+                    className={`flex items-center gap-3 w-full text-left px-3 py-2.5 text-sm rounded-lg border transition-colors ${
+                      sharePrivacy === k
+                        ? "border-primary bg-primary/5 text-foreground"
+                        : "border-border hover:bg-accent text-muted-foreground"
+                    }`}
+                  >
+                    <ItemIcon className="h-4 w-4" />
+                    <span>{PRIVACY[k].label}</span>
+                  </button>
+                );
+              })}
+            </div>
             <div className="flex gap-3 justify-end">
               <Button variant="outline" size="sm" onClick={() => setShareOpen(false)} disabled={shareMut.isPending}>
                 Cancel
