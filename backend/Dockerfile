@@ -1,32 +1,28 @@
-# Build stage
-FROM golang:alpine AS builder
+FROM golang:1.25-alpine AS build
 
-# Install build dependencies for CGO (required by mattn/go-sqlite3)
-RUN apk add --no-cache gcc musl-dev sqlite-dev
+RUN apk add --no-cache gcc musl-dev
 
 WORKDIR /app
-
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY . .
+COPY backend/ ./backend/
+RUN CGO_ENABLED=1 go build -o server ./backend/cmd/server
 
-# Enable CGO for sqlite3 to work
-ENV CGO_ENABLED=1
+FROM alpine:latest
 
-RUN go build -ldflags="-w -s" -o server .
-
-# Run stage
-FROM alpine:3.19
-
-RUN apk add --no-cache ca-certificates sqlite
+RUN apk add --no-cache ca-certificates
 
 WORKDIR /app
+COPY --from=build /app/server .
+COPY backend/internal/db/migrations/sqlite ./migrations/sqlite
 
-COPY --from=builder /app/server .
-COPY --from=builder /app/pkg/db/migrations/sqlite ./pkg/db/migrations/sqlite
+RUN mkdir -p data uploads
 
-# Expose server port
+ENV DB_PATH=/app/data/social-network.db
+ENV MIGRATIONS_PATH=/app/migrations/sqlite
+
+VOLUME ["/app/data", "/app/uploads"]
 EXPOSE 8080
 
 CMD ["./server"]
