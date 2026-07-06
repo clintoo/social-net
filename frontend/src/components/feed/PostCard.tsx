@@ -45,13 +45,17 @@ export function PostCard({ post }: { post: Post }) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["feed"] });
+      qc.invalidateQueries({ queryKey: ["user-posts"] });
       setOptimistic(null);
     },
   });
 
   const saveMut = useMutation({
     mutationFn: () => postService.toggleSave(post.id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["feed"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["feed"] });
+      qc.invalidateQueries({ queryKey: ["user-posts"] });
+    },
   });
 
   const addCommentMut = useMutation({
@@ -60,6 +64,7 @@ export function PostCard({ post }: { post: Post }) {
       setCommentText("");
       qc.invalidateQueries({ queryKey: ["comments", post.id] });
       qc.invalidateQueries({ queryKey: ["feed"] });
+      qc.invalidateQueries({ queryKey: ["user-posts"] });
       toast.success("Comment posted!");
     },
   });

@@ -61,12 +61,12 @@ export function Sidebar() {
   return (
     <aside className="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground h-dvh sticky top-0">
       <div className="px-5 pt-5 pb-3">
-        <Link to="/" className="flex items-center gap-2">
+        <button onClick={() => navigate({ to: "/" })} className="flex items-center gap-2 cursor-pointer text-left bg-transparent border-none w-full">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
             <p className="text-xl font-bold">f</p>
           </div>
           <div className="font-bold text-lg tracking-tight">fakebook</div>
-        </Link>
+        </button>
       </div>
 
       <nav className="px-3 flex-1 overflow-y-auto scrollbar-thin">
@@ -155,6 +155,7 @@ export function Sidebar() {
 }
 
 export function TopNav() {
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const { data: convos = [] } = useQuery({
     queryKey: ["conversations"],
@@ -166,12 +167,12 @@ export function TopNav() {
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/80 backdrop-blur px-4 md:px-6">
-      <Link to="/" className="md:hidden flex items-center gap-2">
+      <button onClick={() => navigate({ to: "/" })} className="md:hidden flex items-center gap-2 cursor-pointer bg-transparent border-none">
         <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
           <p className="text-xl font-bold">f</p>
         </div>
         <span className="font-bold">fakebook</span>
-      </Link>
+      </button>
       <div className="relative flex-1 max-w-xl mx-auto">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <input
