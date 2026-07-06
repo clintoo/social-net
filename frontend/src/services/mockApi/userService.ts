@@ -76,6 +76,21 @@ export async function listFollowing(id: string): Promise<User[]> {
   return users;
 }
 
+export async function updateProfile(data: {
+  name?: string;
+  handle?: string;
+  bio?: string;
+  location?: string;
+}): Promise<User> {
+  return apiRequest<User>("/api/users/me", {
+    method: "PATCH",
+    body: JSON.stringify({
+      nickname: data.handle,
+      aboutMe: data.bio,
+    }),
+  });
+}
+
 export async function toggleProfilePrivacy(isPrivate: boolean): Promise<{ ok: boolean }> {
   return apiRequest("/api/users/me/privacy", {
     method: "PATCH",
