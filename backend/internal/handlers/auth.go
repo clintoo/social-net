@@ -119,11 +119,11 @@ func registerMultipart(w http.ResponseWriter, r *http.Request) {
 
 	email := r.FormValue("email")
 	password := r.FormValue("password")
-	firstName := r.FormValue("first_name")
-	lastName := r.FormValue("last_name")
-	dateOfBirth := r.FormValue("date_of_birth")
+	firstName := r.FormValue("firstName")
+	lastName := r.FormValue("lastName")
+	dateOfBirth := r.FormValue("dateOfBirth")
 	nickname := r.FormValue("nickname")
-	aboutMe := r.FormValue("about_me")
+	aboutMe := r.FormValue("aboutMe")
 
 	if email == "" || password == "" || firstName == "" || lastName == "" || dateOfBirth == "" {
 		response.Error(w, http.StatusBadRequest, "email, password, first_name, last_name and date_of_birth are required")
