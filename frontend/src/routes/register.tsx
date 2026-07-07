@@ -6,6 +6,7 @@ import { useState } from "react";
 import { authService } from "@/services/mockApi";
 import { useAuthStore } from "@/stores/auth";
 import { AuthShell } from "./login";
+import { Textarea } from "@/components/ui/textarea";
 
 import { toast } from "sonner";
 
@@ -15,6 +16,10 @@ export const Route = createFileRoute("/register")({
 });
 
 function RegisterPage() {
+  const [nickname, setNickname] = useState("");
+const [aboutMe, setAboutMe] = useState("");
+const [avatar, setAvatar] = useState<File | null>(null);
+const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
@@ -29,6 +34,15 @@ function RegisterPage() {
   const minDate = new Date();
   minDate.setFullYear(minDate.getFullYear() - 13);
   const maxDateStr = minDate.toISOString().split("T")[0];
+  const handleAvatarChange = (
+  e: React.ChangeEvent<HTMLInputElement>
+) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  setAvatar(file);
+  setAvatarPreview(URL.createObjectURL(file));
+};
 
   return (
     <AuthShell title="Create your account" subtitle="Two minutes and you're in.">
@@ -47,7 +61,12 @@ function RegisterPage() {
           }
           setLoading(true);
           try {
-            const { user } = await authService.register(form);
+            const { user } = await authService.register({
+              ...form,
+              nickname,
+              aboutMe,
+              avatar,
+              });
             signIn(user);
             navigate({ to: "/" });
           } catch (err: any) {
@@ -82,6 +101,62 @@ function RegisterPage() {
             onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} required />
           <p className="text-xs text-muted-foreground">You must be at least 13 years old</p>
         </div>
+        <div className="space-y-1.5">
+  <Label>
+    Nickname
+    <span className="text-xs text-muted-foreground">
+      {" "}
+      (optional)
+    </span>
+  </Label>
+
+  <Input
+    value={nickname}
+    onChange={(e) => setNickname(e.target.value)}
+  />
+</div>
+
+<div className="space-y-1.5">
+  <Label>
+    About Me
+    <span className="text-xs text-muted-foreground">
+      {" "}
+      (optional)
+    </span>
+  </Label>
+
+  <Textarea
+    rows={3}
+    className="resize-none"
+    value={aboutMe}
+    onChange={(e) => setAboutMe(e.target.value)}
+  />
+</div>
+<div className="space-y-1.5">
+  <Label>
+    Avatar
+    <span className="text-xs text-muted-foreground">
+      {" "}
+      (optional)
+    </span>
+  </Label>
+
+  <div className="flex items-center gap-3">
+    {avatarPreview && (
+      <img
+        src={avatarPreview}
+        alt="Avatar preview"
+        className="h-12 w-12 rounded-full object-cover border"
+      />
+    )}
+
+    <Input
+      type="file"
+      accept="image/*"
+      onChange={handleAvatarChange}
+    />
+  </div>
+</div>
         <Button type="submit" className="w-full" disabled={loading}>{loading ? "Creating…" : "Create account"}</Button>
         <p className="text-center text-sm text-muted-foreground">
           Already have an account? <Link to="/login" className="text-primary font-medium hover:underline">Sign in</Link>
