@@ -48,6 +48,7 @@ function ProfilePage() {
 
   const restricted = user.isPrivate && !isOwn && !followStateLoading && followState !== "following" && followState !== "mutual";
 
+  console.log(me, user)
   return (
     <AppShell>
       <div className="-mx-3 sm:-mx-5 lg:-mx-8">
@@ -57,7 +58,7 @@ function ProfilePage() {
         <div className="px-3 sm:px-5 lg:px-8">
           <div className="-mt-12 flex flex-wrap items-end gap-4 justify-between">
             <Avatar className="h-24 w-24 sm:h-28 sm:w-28 border-4 border-background shadow-elevated">
-              <AvatarImage src={user.avatar} alt={user.name} />
+              <AvatarImage src={`http://localhost:8080/api/${user.avatar}`} alt={user.name} />
               <AvatarFallback className="text-2xl">{user.name[0]}</AvatarFallback>
             </Avatar>
             <div className="flex gap-2 pb-1">

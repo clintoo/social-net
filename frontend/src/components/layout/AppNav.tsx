@@ -133,7 +133,7 @@ export function Sidebar() {
             className="flex items-center gap-3 rounded-lg p-2 hover:bg-sidebar-accent/60 transition-colors"
           >
             <Avatar className="h-9 w-9">
-              <AvatarImage src={user.avatar} alt={user.name} />
+              <AvatarImage src={`http://localhost:8080/api/${user.avatar}`} alt={user.name} />
               <AvatarFallback>{user.name[0]}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
