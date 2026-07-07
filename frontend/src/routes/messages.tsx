@@ -10,6 +10,7 @@ import { useAuthStore } from "@/stores/auth";
 import type { Conversation, Message } from "@/types";
 import { relTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { imageUrl } from "@/lib/image";
 import { motion, AnimatePresence } from "framer-motion";
 
 export const Route = createFileRoute("/messages")({
@@ -35,6 +36,7 @@ function Layout({ selectedId }: { selectedId?: string }) {
   const me = useAuthStore((s) => s.user);
   const qc = useQueryClient();
 
+    // console.log(user)
   const { data: followers = [] } = useQuery({
     queryKey: ["followers", me?.id],
     queryFn: () => (me?.id ? userService.listFollowers(me.id) : Promise.resolve([])),
@@ -73,7 +75,7 @@ function Layout({ selectedId }: { selectedId?: string }) {
       return chatService.startConversation("group", Array.from(selectedIds), groupName || undefined);
     },
     onSuccess: (newConvo) => {
-      setNewMsgOpen(false);
+      setNewMsgOpen(false);ada@fakebook.app
       setSearchQuery("");
       setGroupName("");
       setSelectedIds(new Set());
@@ -85,6 +87,7 @@ function Layout({ selectedId }: { selectedId?: string }) {
   const canStart = chatMode === "dm"
     ? selectedIds.size === 1
     : selectedIds.size >= 2;
+    console.log(candidates)
 
   return (
     <div className="min-h-dvh flex bg-background">
@@ -208,7 +211,7 @@ function Layout({ selectedId }: { selectedId?: string }) {
                         </div>
                       )}
                       <Avatar className="h-10 w-10">
-                        <AvatarImage src={user.avatar} alt={user.name} />
+                        <AvatarImage src={imageUrl(user.avatar)} alt={user.name} />
                         <AvatarFallback>{user.name[0]}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
@@ -253,7 +256,7 @@ function ConvRow({ c, selected, onClick }: { c: Conversation; selected: boolean;
     >
       <div className="relative shrink-0">
         <Avatar className="h-11 w-11">
-          <AvatarImage src={avatar} alt={title} />
+          <AvatarImage src={imageUrl(avatar)} alt={title} />
           <AvatarFallback>{title[0]}</AvatarFallback>
         </Avatar>
         {c.kind === "dm" && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-background bg-success" />}
@@ -436,7 +439,7 @@ function Bubble({ m, mine, grouped, isGroup }: { m: Message; mine: boolean; grou
           {!grouped && author && (
             <Link to="/profile/$id" params={{ id: author.id }}>
               <Avatar className="h-7 w-7">
-                <AvatarImage src={author.avatar} alt={author.name} />
+                <AvatarImage src={imageUrl(author.avatar)} alt={author.name} />
                 <AvatarFallback>{author.name[0]}</AvatarFallback>
               </Avatar>
             </Link>
