@@ -110,7 +110,7 @@ export function PostCard({ post }: { post: Post }) {
       <header className="flex items-start gap-3 p-4">
         <Link to="/profile/$id" params={{ id: author.id }}>
           <Avatar className="h-10 w-10">
-            <AvatarImage src={author.avatar} alt={author.name} />
+            <AvatarImage src={`http://localhost:8080/api/${author.avatar}`} alt={author.name} />
             <AvatarFallback>{author.name[0]}</AvatarFallback>
           </Avatar>
         </Link>

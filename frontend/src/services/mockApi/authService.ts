@@ -9,17 +9,37 @@ export async function login(email: string, password: string): Promise<{ user: Us
   });
 }
 
-export async function register(payload: { firstName: string; lastName: string; email: string; password: string; dateOfBirth: string }): Promise<{ user: User; token: string }> {
-  if (!payload.email) throw new Error("Email required");
+export async function register(payload: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  dateOfBirth: string;
+  nickname?: string;
+  aboutMe?: string;
+  avatar?: File | null;
+}): Promise<{ user: User; token: string }> {
+
+  const formData = new FormData();
+
+  formData.append("firstName", payload.firstName);
+  formData.append("lastName", payload.lastName);
+  formData.append("email", payload.email);
+  formData.append("password", payload.password);
+  formData.append("dateOfBirth", payload.dateOfBirth);
+
+  if (payload.nickname)
+    formData.append("nickname", payload.nickname);
+
+  if (payload.aboutMe)
+    formData.append("aboutMe", payload.aboutMe);
+
+  if (payload.avatar)
+    formData.append("avatar", payload.avatar);
+
   return apiRequest("/api/register", {
     method: "POST",
-    body: JSON.stringify({
-      firstName: payload.firstName,
-      lastName: payload.lastName,
-      email: payload.email,
-      password: payload.password,
-      dateOfBirth: payload.dateOfBirth,
-    }),
+    body: formData,
   });
 }
 

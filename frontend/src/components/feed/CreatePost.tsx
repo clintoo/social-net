@@ -94,7 +94,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
     <div className="surface-card p-4 relative">
       <div className="flex gap-3">
         <Avatar className="h-10 w-10">
-          <AvatarImage src={user.avatar} alt={user.name} />
+          <AvatarImage src={`http://localhost:8080/api/${user.avatar}`} alt={user.name} />
           <AvatarFallback>{user.name[0]}</AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">

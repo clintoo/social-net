@@ -1,7 +1,7 @@
 package images
 
 import (
-	"bytes"
+	// "bytes"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -49,11 +49,13 @@ func Save(file multipart.File, header *multipart.FileHeader, category string) (s
 	}
 	defer out.Close()
 
-	reader := io.MultiReader(bytes.NewReader(buf[:n]), file)
-	if _, err := io.Copy(out, reader); err != nil {
-		os.Remove(fullPath)
-		return "", "", fmt.Errorf("write file: %w", err)
-	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+    return "", "", fmt.Errorf("seek file: %w", err)
+}
 
+if _, err := io.Copy(out, file); err != nil {
+    os.Remove(fullPath)
+    return "", "", fmt.Errorf("write file: %w", err)
+}
 	return filepath.ToSlash(fullPath), mime, nil
 }

@@ -88,6 +88,8 @@ func GetUser(w http.ResponseWriter, r *http.Request) {
 		profile["isFollowing"] = status == "accepted"
 	}
 
+	fmt.Println(viewerID, profileID)
+
 	response.JSON(w, http.StatusOK, profile)
 }
 
@@ -425,16 +427,27 @@ func determineFollowState(myID, targetID int) string {
 	var status string
 	err := sqlite.DB.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?", myID, targetID).Scan(&status)
 	if err == nil {
-		if status == "pending" {
-			return "request_sent"
-		}
+	switch status {
+	case "pending":
+		return "request_sent"
+
+	case "accepted":
 		var backStatus string
-		errBack := sqlite.DB.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?", targetID, myID).Scan(&backStatus)
+		errBack := sqlite.DB.QueryRow(
+			"SELECT status FROM followers WHERE follower_id = ? AND following_id = ?",
+			targetID, myID,
+		).Scan(&backStatus)
+
 		if errBack == nil && backStatus == "accepted" {
 			return "mutual"
 		}
+
 		return "following"
+
+	default:
+		return "not_following"
 	}
+}
 
 	var backStatus string
 	errBack := sqlite.DB.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?", targetID, myID).Scan(&backStatus)

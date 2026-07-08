@@ -27,7 +27,7 @@ func Users(w http.ResponseWriter, r *http.Request) {
 
 	if len(parts) == 1 {
 		if r.Method == http.MethodGet {
-			handlers.GetUser(w, r)
+			middlewares.OptionalAuth(handlers.GetUser)(w, r)
 		} else {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}

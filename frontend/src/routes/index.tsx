@@ -93,7 +93,7 @@ function ActivityRail() {
           <Link to="/profile/$id" params={{ id: u.id }} key={u.id} className="shrink-0 w-20 text-center group">
             <div className="h-14 w-14 mx-auto rounded-full p-[2px] bg-gradient-to-br from-primary to-fuchsia-500">
               <Avatar className="h-full w-full border-2 border-background">
-                <AvatarImage src={u.avatar} alt={u.name} />
+                <AvatarImage src={`http://localhost:8080/api/${u.avatar}`} alt={u.name} />
                 <AvatarFallback>{u.name[0]}</AvatarFallback>
               </Avatar>
             </div>
