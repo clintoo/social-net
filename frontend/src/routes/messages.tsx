@@ -75,7 +75,7 @@ function Layout({ selectedId }: { selectedId?: string }) {
       return chatService.startConversation("group", Array.from(selectedIds), groupName || undefined);
     },
     onSuccess: (newConvo) => {
-      setNewMsgOpen(false);ada@fakebook.app
+      setNewMsgOpen(false);
       setSearchQuery("");
       setGroupName("");
       setSelectedIds(new Set());
