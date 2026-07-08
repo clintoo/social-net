@@ -19,7 +19,7 @@ export const Route = createFileRoute("/profile/$id")({
 function ProfilePage() {
   const { id } = useParams({ from: "/profile/$id" });
   const me = useAuthStore((s) => s.user);
-  const isOwn = me?.id === id;
+  const isOwn = String(me?.id) === id;
   const { data: user, isLoading } = useQuery({
     queryKey: ["user", id],
     queryFn: () => userService.getUser(id),
@@ -64,12 +64,16 @@ function ProfilePage() {
             <div className="flex gap-2 pb-1">
               {isOwn ? (
                 <>
+                <Link href="/settings">
                   <Button variant="outline" size="sm">Edit profile</Button>
                   <Button variant="ghost" size="icon" className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>
+                </Link>
                 </>
               ) : (
                 <>
+                
                   <Button variant="outline" size="sm"><Mail className="h-4 w-4 mr-1.5" />Message</Button>
+                
                   <FollowButton userId={user.id} size="default" />
                 </>
               )}
