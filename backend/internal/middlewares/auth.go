@@ -40,3 +40,29 @@ func RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 		next(w, r.WithContext(ctx))
 	}
 }
+
+
+func OptionalAuth(next http.HandlerFunc) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        cookie, err := r.Cookie("session_token")
+        if err != nil {
+            next(w, r)
+            return
+        }
+
+        var userID int
+        err = sqlite.DB.QueryRow(`
+            SELECT user_id
+            FROM sessions
+            WHERE id = ? AND expires_at > ?
+        `, cookie.Value, time.Now().UTC()).Scan(&userID)
+
+        if err != nil {
+            next(w, r)
+            return
+        }
+
+        ctx := context.WithValue(r.Context(), UserIDKey, userID)
+        next(w, r.WithContext(ctx))
+    }
+}
