@@ -9,6 +9,7 @@ import { relTime } from "@/lib/format";
 import { Bell, Check, UserPlus, MessageCircle, Heart, Users, Calendar, AtSign } from "lucide-react";
 import type { Notification } from "@/types";
 import { cn } from "@/lib/utils";
+import { imageUrl } from "@/lib/image";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({ meta: [{ title: "fakebook" }] }),
@@ -115,7 +116,7 @@ function Item({ n }: { n: Notification }) {
     <div className={cn("flex items-start gap-3 p-4 transition-colors", !n.read && "bg-primary-soft/30")}>
       <div className="relative shrink-0">
         <Avatar className="h-10 w-10">
-          <AvatarImage src={`http://localhost:8080/api/${actor.avatar}`} alt={actor.name} />
+          <AvatarImage src={imageUrl(actor.avatar)} alt={actor.name} />
           <AvatarFallback>{actor.name[0]}</AvatarFallback>
         </Avatar>
         <span className="absolute -bottom-1 -right-1 h-5 w-5 grid place-items-center rounded-full bg-primary text-primary-foreground">

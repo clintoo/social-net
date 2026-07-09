@@ -3,8 +3,8 @@ import type { FollowState, User } from "@/types";
 
 export const userCache = new Map<string, User>();
 
-export async function getUser(id: string): Promise<User> {
-  if (userCache.has(id)) {
+export async function getUser(id: string, force = false): Promise<User> {
+  if (!force && userCache.has(id)) {
     return userCache.get(id)!;
   }
   const u = await apiRequest<User>(`/api/users/${id}`);
@@ -36,6 +36,7 @@ export async function suggested(limit = 5): Promise<User[]> {
 
 export async function getFollowState(id: string): Promise<FollowState> {
   const res = await apiRequest<{ state: FollowState }>(`/api/users/${id}/follow-state`);
+  console.log(res)
   return res.state;
 }
 
@@ -76,20 +77,33 @@ export async function listFollowing(id: string): Promise<User[]> {
   return users;
 }
 
-export async function updateProfile(data: {
-  name?: string;
-  handle?: string;
-  bio?: string;
-  location?: string;
-}): Promise<User> {
-  return apiRequest<User>("/api/users/me", {
+export async function updateProfile(formData: FormData) {
+  for (const [key, value] of formData.entries()) {
+    console.log(key, value);
+  }
+
+  const res = await fetch("http://localhost:8080/api/users/me", {
     method: "PATCH",
-    body: JSON.stringify({
-      nickname: data.handle,
-      aboutMe: data.bio,
-    }),
+    body: formData,
+    credentials: "include",
   });
+
+  console.log(await res.clone().text());
+
+  if (!res.ok) {
+    throw new Error("Failed to update profile");
+  }
+
+  const updated = await res.json();
+
+  // Clear the stale cache entry so the next getUser() fetches fresh data
+  if (updated.id != null) {
+    userCache.delete(String(updated.id));
+  }
+
+  return updated;
 }
+
 
 export async function toggleProfilePrivacy(isPrivate: boolean): Promise<{ ok: boolean }> {
   return apiRequest("/api/users/me/privacy", {

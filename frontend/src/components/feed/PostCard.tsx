@@ -2,6 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Globe, Users as UsersIcon, Lock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { imageUrl } from "@/lib/image";
 import type { Post, Comment } from "@/types";
 import { relTime, fmtCount } from "@/lib/format";
 import { postService } from "@/services/mockApi";
@@ -23,7 +24,7 @@ export function PostCard({ post }: { post: Post }) {
     queryFn: () => postService.getAuthor(post.authorId),
   });
   const qc = useQueryClient();
-  
+
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
@@ -110,7 +111,7 @@ export function PostCard({ post }: { post: Post }) {
       <header className="flex items-start gap-3 p-4">
         <Link to="/profile/$id" params={{ id: author.id }}>
           <Avatar className="h-10 w-10">
-            <AvatarImage src={`http://localhost:8080/api/${author.avatar}`} alt={author.name} />
+            <AvatarImage src={imageUrl(author.avatar)} alt={author.name} />
             <AvatarFallback>{author.name[0]}</AvatarFallback>
           </Avatar>
         </Link>
@@ -159,17 +160,17 @@ export function PostCard({ post }: { post: Post }) {
           icon={<Heart className={cn("h-[18px] w-[18px]", liked && "fill-current")} />}
           label={liked ? "Liked" : "Like"}
         />
-        <Action 
+        <Action
           onClick={() => setCommentsOpen(!commentsOpen)}
           active={commentsOpen}
           activeClass="text-primary"
-          icon={<MessageCircle className="h-[18px] w-[18px]" />} 
-          label="Comment" 
+          icon={<MessageCircle className="h-[18px] w-[18px]" />}
+          label="Comment"
         />
-        <Action 
+        <Action
           onClick={() => setShareOpen(true)}
-          icon={<Share2 className="h-[18px] w-[18px]" />} 
-          label="Share" 
+          icon={<Share2 className="h-[18px] w-[18px]" />}
+          label="Share"
         />
         <Action
           onClick={() => saveMut.mutate()}
@@ -204,11 +205,11 @@ export function PostCard({ post }: { post: Post }) {
                 <div className="text-center py-4 text-xs text-muted-foreground">No comments yet. Be the first to comment!</div>
               ) : (
                 topLevelComments.map((comment) => (
-                  <CommentRow 
-                    key={comment.id} 
-                    comment={comment} 
-                    postId={post.id} 
-                    allComments={comments} 
+                  <CommentRow
+                    key={comment.id}
+                    comment={comment}
+                    postId={post.id}
+                    allComments={comments}
                   />
                 ))
               )}
@@ -230,11 +231,10 @@ export function PostCard({ post }: { post: Post }) {
                   <button
                     key={k}
                     onClick={() => setSharePrivacy(k)}
-                    className={`flex items-center gap-3 w-full text-left px-3 py-2.5 text-sm rounded-lg border transition-colors ${
-                      sharePrivacy === k
+                    className={`flex items-center gap-3 w-full text-left px-3 py-2.5 text-sm rounded-lg border transition-colors ${sharePrivacy === k
                         ? "border-primary bg-primary/5 text-foreground"
                         : "border-border hover:bg-accent text-muted-foreground"
-                    }`}
+                      }`}
                   >
                     <ItemIcon className="h-4 w-4" />
                     <span>{PRIVACY[k].label}</span>
@@ -310,7 +310,7 @@ function CommentRow({ comment, postId, allComments }: { comment: Comment; postId
     <div className="flex gap-3 py-2 text-sm items-start">
       <Link to="/profile/$id" params={{ id: author.id }} className="shrink-0 mt-0.5">
         <Avatar className="h-8 w-8">
-          <AvatarImage src={author.avatar} alt={author.name} />
+          <AvatarImage src={imageUrl(author.avatar)} alt={author.name} />
           <AvatarFallback>{author.name[0]}</AvatarFallback>
         </Avatar>
       </Link>
@@ -326,17 +326,17 @@ function CommentRow({ comment, postId, allComments }: { comment: Comment; postId
           </div>
           <p className="mt-1 text-foreground text-xs leading-normal whitespace-pre-wrap">{comment.text}</p>
         </div>
-        
+
         <div className="flex items-center gap-4 mt-1.5 ml-2 text-[10px] text-muted-foreground select-none">
-          <button 
+          <button
             onClick={() => likeMut.mutate()}
             className={cn("hover:underline font-semibold flex items-center gap-0.5", liked && "text-rose-500")}
           >
             <Heart className={cn("h-3 w-3", liked && "fill-current")} />
             {liked ? "Liked" : "Like"}
           </button>
-          
-          <button 
+
+          <button
             onClick={() => setReplyOpen(!replyOpen)}
             className={cn("hover:underline font-semibold", replyOpen && "text-primary")}
           >
@@ -361,10 +361,10 @@ function CommentRow({ comment, postId, allComments }: { comment: Comment; postId
               className="flex-1 bg-background rounded-full border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
               autoFocus
             />
-            <Button 
-              type="submit" 
-              size="sm" 
-              disabled={!replyText.trim() || addReplyMut.isPending} 
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!replyText.trim() || addReplyMut.isPending}
               className="rounded-full px-3 text-[11px] h-7 shrink-0"
             >
               Reply
@@ -376,11 +376,11 @@ function CommentRow({ comment, postId, allComments }: { comment: Comment; postId
         {replies.length > 0 && (
           <div className="mt-3 pl-3 border-l border-muted/50 space-y-3">
             {replies.map((reply) => (
-              <CommentRow 
-                key={reply.id} 
-                comment={reply} 
-                postId={postId} 
-                allComments={allComments} 
+              <CommentRow
+                key={reply.id}
+                comment={reply}
+                postId={postId}
+                allComments={allComments}
               />
             ))}
           </div>

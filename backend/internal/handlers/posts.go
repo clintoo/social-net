@@ -514,7 +514,7 @@ func GetAuthorDetails(w http.ResponseWriter, r *http.Request) {
 	if avatarPath.Valid {
 		u["avatar"] = avatarPath.String
 	} else {
-		u["avatar"] = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(authorID)
+		u["avatar"] = ""
 	}
 	response.JSON(w, http.StatusOK, u)
 }
@@ -569,7 +569,7 @@ func scanPosts(rows *sql.Rows) []map[string]any {
 		if avatarPath.Valid {
 			author["avatar"] = avatarPath.String
 		} else {
-			author["avatar"] = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(authorID)
+			author["avatar"] = ""
 		}
 
 		p := map[string]any{

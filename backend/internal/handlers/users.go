@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"log"
 
 	"social-net/internal/db/sqlite"
 	"social-net/internal/middlewares"
@@ -79,7 +80,7 @@ func GetUser(w http.ResponseWriter, r *http.Request) {
 	if avatarPath.Valid {
 		profile["avatar"] = avatarPath.String
 	} else {
-		profile["avatar"] = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(profileID)
+		profile["avatar"] = ""
 	}
 
 	if viewerID > 0 {
@@ -94,6 +95,7 @@ func GetUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateMe(w http.ResponseWriter, r *http.Request) {
+	fmt.Println("Content-Type:", r.Header.Get("Content-Type"))
 	userID, ok := middlewares.GetUserID(r)
 	if !ok {
 		response.Error(w, http.StatusUnauthorized, "not logged in")
@@ -115,14 +117,21 @@ func UpdateMe(w http.ResponseWriter, r *http.Request) {
 			sqlite.DB.Exec("UPDATE users SET about_me = ? WHERE id = ?", aboutMe, userID)
 		}
 		if file, header, err := r.FormFile("avatar"); err == nil {
-			defer file.Close()
-			path, _, saveErr := saveAvatar(file, header)
-			if saveErr != nil {
-				response.Error(w, http.StatusBadRequest, saveErr.Error())
-				return
-			}
-			sqlite.DB.Exec("UPDATE users SET avatar_path = ? WHERE id = ?", path, userID)
-		}
+    log.Println("avatar file received:", header.Filename)
+    defer file.Close()
+    path, _, saveErr := saveAvatar(file, header)
+    if saveErr != nil {
+        log.Println("saveAvatar failed:", saveErr)
+        response.Error(w, http.StatusBadRequest, saveErr.Error())
+        return
+    }
+    log.Println("avatar saved at path:", path)
+    if _, execErr := sqlite.DB.Exec("UPDATE users SET avatar_path = ? WHERE id = ?", path, userID); execErr != nil {
+        log.Println("avatar_path update failed:", execErr)
+    }
+} else {
+    log.Println("FormFile avatar error:", err)
+}
 		response.JSON(w, http.StatusOK, userRow(userID))
 		return
 	}
@@ -409,7 +418,7 @@ func scanUserList(rows *sql.Rows) []map[string]any {
 		if avatarPath.Valid {
 			u["avatar"] = avatarPath.String
 		} else {
-			u["avatar"] = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(id)
+			u["avatar"] = ""
 		}
 		users = append(users, u)
 	}

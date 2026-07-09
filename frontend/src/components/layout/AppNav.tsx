@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { notificationService, chatService, authService } from "@/services/mockApi";
+import { imageUrl } from "@/lib/image";
 
 const NAV: { to: string; label: string; icon: typeof Home; key?: string }[] = [
   { to: "/", label: "Home", icon: Home },
@@ -42,7 +43,7 @@ export function Sidebar() {
     signOut();
     navigate({ to: "/login" });
   };
-  
+
   const { data: unread = 0 } = useQuery({
     queryKey: ["notif-unread"],
     queryFn: () => notificationService.unreadCount(),
@@ -133,7 +134,7 @@ export function Sidebar() {
             className="flex items-center gap-3 rounded-lg p-2 hover:bg-sidebar-accent/60 transition-colors"
           >
             <Avatar className="h-9 w-9">
-              <AvatarImage src={`http://localhost:8080/api/${user.avatar}`} alt={user.name} />
+              <AvatarImage src={imageUrl(user.avatar)} alt={user.name} />
               <AvatarFallback>{user.name[0]}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">

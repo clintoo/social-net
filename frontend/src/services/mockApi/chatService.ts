@@ -46,13 +46,13 @@ export function getParticipants(c: Conversation): User[] {
     const idStr = String(id);
     const cached = userCache.get(idStr);
     if (cached) return cached;
-    
+
     // Return a temporary user object to prevent UI crashes if cache is warming
     return {
       id: idStr,
       name: "Fakebook User",
       handle: "user_" + idStr.slice(0, 4),
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + idStr,
+      avatar: "",
       isPrivate: false,
       followers: 0,
       following: 0,

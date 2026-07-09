@@ -251,7 +251,7 @@ func userRow(id int) map[string]any {
 
 	avatar := avatarPath.String
 	if avatar == "" {
-		avatar = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(id)
+		avatar = ""
 	}
 
 	var followers, following int
