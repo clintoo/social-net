@@ -429,7 +429,7 @@ func GetGroupMembers(w http.ResponseWriter, r *http.Request) {
 		if avatarPath.Valid {
 			m["avatar"] = avatarPath.String
 		} else {
-			m["avatar"] = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(id)
+			m["avatar"] = ""
 		}
 		members = append(members, m)
 	}
@@ -565,7 +565,7 @@ func ListGroupPosts(w http.ResponseWriter, r *http.Request) {
 		if avatarPath.Valid {
 			author["avatar"] = avatarPath.String
 		} else {
-			author["avatar"] = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(authorID)
+			author["avatar"] = ""
 		}
 		posts = append(posts, map[string]any{
 			"id": id, "text": content, "createdAt": createdAt,
@@ -662,7 +662,7 @@ func ListGroupComments(w http.ResponseWriter, r *http.Request) {
 		if avatarPath.Valid {
 			author["avatar"] = avatarPath.String
 		} else {
-			author["avatar"] = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + itoa(authorID)
+			author["avatar"] = ""
 		}
 		comments = append(comments, map[string]any{
 			"id": id, "postId": postIDv, "authorId": authorID,
