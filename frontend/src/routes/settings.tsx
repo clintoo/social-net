@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -7,12 +7,14 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/stores/auth";
+import { imageUrl } from "@/lib/image";
 import { useUIStore } from "@/stores/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Moon, SunMedium, Bell, Eye, Lock, AccessibilityIcon, User } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation } from "@tanstack/react-query";
 import { userService } from "@/services/mockApi";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — fakebook" }] }),
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
+  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const signIn = useAuthStore((s) => s.signIn);
   const { theme, setTheme } = useUIStore();
@@ -27,13 +30,34 @@ function SettingsPage() {
   const [handle, setHandle] = useState(user?.handle ?? "");
   const [bio, setBio] = useState(user?.bio ?? "");
   const [location, setLocation] = useState(user?.location ?? "");
+  const [avatar, setAvatar] = useState(user?.avatar ?? "")
+  const [avatarPreview, setAvatarPreview] = useState(
+    imageUrl(user?.avatar) ?? ""
+  );
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const saveMutation = useMutation({
-    mutationFn: () => userService.updateProfile({ name: displayName, handle, bio, location }),
+    mutationFn: () => {
+      const formData = new FormData();
+
+      formData.append("nickname", handle);
+      formData.append("aboutMe", bio);
+
+      if (avatarFile) {
+        formData.append("avatar", avatarFile);
+      }
+
+      return userService.updateProfile(formData);
+    },
+
     onSuccess: (updated) => {
       signIn(updated);
+      setAvatarPreview(imageUrl(updated.avatar) ?? "");
+      queryClient.invalidateQueries({ queryKey: ["user", String(updated.id)] });
       toast.success("Profile saved");
     },
+
     onError: () => toast.error("Failed to save profile"),
   });
 
@@ -64,10 +88,34 @@ function SettingsPage() {
               <Card title="Profile">
                 <div className="flex items-center gap-4 mb-4">
                   <Avatar className="h-16 w-16">
-                    <AvatarImage src={user.avatar} alt={user.name} />
+                    <AvatarImage
+                      src={avatarPreview}
+                      alt={user.name}
+                    />
                     <AvatarFallback>{user.name[0]}</AvatarFallback>
                   </Avatar>
-                  <Button variant="outline" size="sm">Change avatar</Button>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Change avatar
+                  </Button>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+
+                      setAvatarFile(file);
+                      setAvatarPreview(URL.createObjectURL(file));
+                    }}
+                  />
                 </div>
                 <Field label="Display name" value={displayName} onChange={setDisplayName} />
                 <Field label="Handle" value={handle} onChange={setHandle} prefix="@" />
