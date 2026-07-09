@@ -10,6 +10,7 @@ import { PostCard } from "@/components/feed/PostCard";
 import { Lock, MapPin, Calendar, BadgeCheck, Mail, MoreHorizontal } from "lucide-react";
 import { fmtCount } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth";
+import { imageUrl } from "@/lib/image";
 
 export const Route = createFileRoute("/profile/$id")({
   head: () => ({ meta: [{ title: "Profile — fakebook" }] }),
@@ -58,22 +59,22 @@ function ProfilePage() {
         <div className="px-3 sm:px-5 lg:px-8">
           <div className="-mt-12 flex flex-wrap items-end gap-4 justify-between">
             <Avatar className="h-24 w-24 sm:h-28 sm:w-28 border-4 border-background shadow-elevated">
-              <AvatarImage src={`http://localhost:8080/api/${user.avatar}`} alt={user.name} />
+              <AvatarImage src={imageUrl(user.avatar)} alt={user.name} />
               <AvatarFallback className="text-2xl">{user.name[0]}</AvatarFallback>
             </Avatar>
             <div className="flex gap-2 pb-1">
               {isOwn ? (
                 <>
-                <Link href="/settings">
-                  <Button variant="outline" size="sm">Edit profile</Button>
-                  <Button variant="ghost" size="icon" className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>
-                </Link>
+                  <Link href="/settings">
+                    <Button variant="outline" size="sm">Edit profile</Button>
+                    <Button variant="ghost" size="icon" className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>
+                  </Link>
                 </>
               ) : (
                 <>
-                
+
                   <Button variant="outline" size="sm"><Mail className="h-4 w-4 mr-1.5" />Message</Button>
-                
+
                   <FollowButton userId={user.id} size="default" />
                 </>
               )}
@@ -106,7 +107,7 @@ function ProfilePage() {
 
       <Tabs defaultValue="posts" className="mt-6">
         <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-auto p-0 gap-1">
-          {["posts","media","about","followers","following"].map((t) => (
+          {["posts", "media", "about", "followers", "following"].map((t) => (
             <TabsTrigger key={t} value={t} className="capitalize rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2">
               {t}
             </TabsTrigger>

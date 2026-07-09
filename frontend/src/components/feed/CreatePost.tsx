@@ -5,6 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { postService } from "@/services/mockApi";
 import { uploadFile } from "@/services/apiClient";
+import { imageUrl } from "@/lib/image";
 import React, { useState, useRef } from "react";
 import { toast } from "sonner";
 
@@ -15,7 +16,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
   const [privacy, setPrivacy] = useState<"public" | "followers" | "private">("public");
   const [location, setLocation] = useState("");
   const [feeling, setFeeling] = useState("");
-  
+
   const [showLocationInput, setShowLocationInput] = useState(false);
   const [showFeelingInput, setShowFeelingInput] = useState(false);
   const [showPrivacySelect, setShowPrivacySelect] = useState(false);
@@ -94,7 +95,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
     <div className="surface-card p-4 relative">
       <div className="flex gap-3">
         <Avatar className="h-10 w-10">
-          <AvatarImage src={`http://localhost:8080/api/${user.avatar}`} alt={user.name} />
+          <AvatarImage src={imageUrl(user.avatar)} alt={user.name} />
           <AvatarFallback>{user.name[0]}</AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
@@ -172,7 +173,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
                 disabled={uploading}
                 className="text-muted-foreground gap-1.5 h-8"
               >
-                <Image className="h-4 w-4" /> 
+                <Image className="h-4 w-4" />
                 <span className="hidden sm:inline">{uploading ? "Uploading..." : "Photo"}</span>
               </Button>
 
@@ -182,7 +183,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
                 onClick={() => setShowFeelingInput(!showFeelingInput)}
                 className="text-muted-foreground gap-1.5 h-8"
               >
-                <Smile className="h-4 w-4" /> 
+                <Smile className="h-4 w-4" />
                 <span className="hidden sm:inline">Feeling</span>
               </Button>
 
@@ -192,7 +193,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
                 onClick={() => setShowLocationInput(!showLocationInput)}
                 className="text-muted-foreground gap-1.5 h-8"
               >
-                <MapPin className="h-4 w-4" /> 
+                <MapPin className="h-4 w-4" />
                 <span className="hidden sm:inline">Location</span>
               </Button>
 
@@ -203,7 +204,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
                   onClick={() => setShowPrivacySelect(!showPrivacySelect)}
                   className="text-muted-foreground gap-1.5 h-8"
                 >
-                  <ActivePrivacyIcon className="h-4 w-4" /> 
+                  <ActivePrivacyIcon className="h-4 w-4" />
                   <span className="hidden sm:inline">{privacyConfig[privacy].label}</span>
                 </Button>
 

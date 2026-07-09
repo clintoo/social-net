@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { imageUrl } from "@/lib/image";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ export function PersonRow({ userId }: { userId: string }) {
     <div className="flex items-center gap-3 py-2">
       <Link to="/profile/$id" params={{ id: user.id }}>
         <Avatar className="h-10 w-10">
-          <AvatarImage src={user.avatar} alt={user.name} />
+          <AvatarImage src={imageUrl(user.avatar)} alt={user.name} />
           <AvatarFallback>{user.name[0]}</AvatarFallback>
         </Avatar>
       </Link>
