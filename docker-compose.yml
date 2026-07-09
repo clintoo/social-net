@@ -3,7 +3,7 @@ version: '3.8'
 services:
   backend:
     build:
-      context: ./clean_back
+      context: ./backend
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
