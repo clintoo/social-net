@@ -3,9 +3,9 @@ package handlers
 import (
 	"database/sql"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
-	"log"
 
 	"social-net/internal/db/sqlite"
 	"social-net/internal/middlewares"
@@ -57,19 +57,19 @@ func GetUser(w http.ResponseWriter, r *http.Request) {
 	name := firstName + " " + lastName
 
 	profile := map[string]any{
-		"id":         profileID,
-		"firstName":  firstName,
-		"lastName":   lastName,
-		"name":       name,
-		"email":      email,
+		"id":          profileID,
+		"firstName":   firstName,
+		"lastName":    lastName,
+		"name":        name,
+		"email":       email,
 		"dateOfBirth": dob,
-		"handle":     handle,
-		"isPrivate":  isPrivate,
-		"followers":  followers,
-		"following":  following,
-		"cover":      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80",
-		"bio":        bioText,
-		"joinedAt":   createdAt,
+		"handle":      handle,
+		"isPrivate":   isPrivate,
+		"followers":   followers,
+		"following":   following,
+		"cover":       "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80",
+		"bio":         bioText,
+		"joinedAt":    createdAt,
 	}
 	if nickname.Valid {
 		profile["nickname"] = nickname.String
@@ -117,21 +117,21 @@ func UpdateMe(w http.ResponseWriter, r *http.Request) {
 			sqlite.DB.Exec("UPDATE users SET about_me = ? WHERE id = ?", aboutMe, userID)
 		}
 		if file, header, err := r.FormFile("avatar"); err == nil {
-    log.Println("avatar file received:", header.Filename)
-    defer file.Close()
-    path, _, saveErr := saveAvatar(file, header)
-    if saveErr != nil {
-        log.Println("saveAvatar failed:", saveErr)
-        response.Error(w, http.StatusBadRequest, saveErr.Error())
-        return
-    }
-    log.Println("avatar saved at path:", path)
-    if _, execErr := sqlite.DB.Exec("UPDATE users SET avatar_path = ? WHERE id = ?", path, userID); execErr != nil {
-        log.Println("avatar_path update failed:", execErr)
-    }
-} else {
-    log.Println("FormFile avatar error:", err)
-}
+			log.Println("avatar file received:", header.Filename)
+			defer file.Close()
+			path, _, saveErr := saveAvatar(file, header)
+			if saveErr != nil {
+				log.Println("saveAvatar failed:", saveErr)
+				response.Error(w, http.StatusBadRequest, saveErr.Error())
+				return
+			}
+			log.Println("avatar saved at path:", path)
+			if _, execErr := sqlite.DB.Exec("UPDATE users SET avatar_path = ? WHERE id = ?", path, userID); execErr != nil {
+				log.Println("avatar_path update failed:", execErr)
+			}
+		} else {
+			log.Println("FormFile avatar error:", err)
+		}
 		response.JSON(w, http.StatusOK, userRow(userID))
 		return
 	}
@@ -436,27 +436,27 @@ func determineFollowState(myID, targetID int) string {
 	var status string
 	err := sqlite.DB.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?", myID, targetID).Scan(&status)
 	if err == nil {
-	switch status {
-	case "pending":
-		return "request_sent"
+		switch status {
+		case "pending":
+			return "request_sent"
 
-	case "accepted":
-		var backStatus string
-		errBack := sqlite.DB.QueryRow(
-			"SELECT status FROM followers WHERE follower_id = ? AND following_id = ?",
-			targetID, myID,
-		).Scan(&backStatus)
+		case "accepted":
+			var backStatus string
+			errBack := sqlite.DB.QueryRow(
+				"SELECT status FROM followers WHERE follower_id = ? AND following_id = ?",
+				targetID, myID,
+			).Scan(&backStatus)
 
-		if errBack == nil && backStatus == "accepted" {
-			return "mutual"
+			if errBack == nil && backStatus == "accepted" {
+				return "mutual"
+			}
+
+			return "following"
+
+		default:
+			return "not_following"
 		}
-
-		return "following"
-
-	default:
-		return "not_following"
 	}
-}
 
 	var backStatus string
 	errBack := sqlite.DB.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?", targetID, myID).Scan(&backStatus)

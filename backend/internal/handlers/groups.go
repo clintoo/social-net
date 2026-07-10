@@ -10,7 +10,7 @@ import (
 	"social-net/internal/middlewares"
 	"social-net/internal/response"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid"
 
 	imginternal "social-net/internal/images"
 )
@@ -88,11 +88,11 @@ func ListGroups(w http.ResponseWriter, r *http.Request) {
 			"id": id, "name": title, "description": desc,
 			"creatorId": creatorID, "createdAt": createdAt,
 			"members": members, "membership": membership,
-			"online": 0,
+			"online":   0,
 			"category": "General", "privacy": "public",
 			"activity": "medium",
-			"cover": "/placeholder-cover.jpg",
-			"icon":  "/placeholder-icon.jpg",
+			"cover":    "/placeholder-cover.jpg",
+			"icon":     "/placeholder-icon.jpg",
 		})
 	}
 	if groups == nil {
@@ -132,11 +132,11 @@ func GetGroup(w http.ResponseWriter, r *http.Request) {
 		"id": groupID, "name": title, "description": desc,
 		"creatorId": creatorID, "createdAt": createdAt,
 		"members": members, "membership": membership,
-		"online": 0,
+		"online":   0,
 		"category": "General", "privacy": "public",
 		"activity": "medium",
-		"cover": "/placeholder-cover.jpg",
-		"icon":  "/placeholder-icon.jpg",
+		"cover":    "/placeholder-cover.jpg",
+		"icon":     "/placeholder-icon.jpg",
 	})
 }
 
@@ -945,7 +945,7 @@ func GetOrCreateGroupConversation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create new conversation
-	convID = uuid.New().String()
+	convID = uuid.Must(uuid.NewV4()).String()
 	var title string
 	sqlite.DB.QueryRow("SELECT title FROM groups WHERE id = ?", groupID).Scan(&title)
 

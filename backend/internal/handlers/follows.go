@@ -1,8 +1,8 @@
 package handlers
 
 import (
-	"net/http"
 	"log"
+	"net/http"
 
 	"social-net/internal/db/sqlite"
 	"social-net/internal/middlewares"

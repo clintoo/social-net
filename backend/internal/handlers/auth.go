@@ -11,14 +11,14 @@ import (
 	"social-net/internal/middlewares"
 	"social-net/internal/response"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
 const sessionDuration = 30 * 24 * time.Hour
 
 func createSession(w http.ResponseWriter, userID int) (string, error) {
-	sessionID := uuid.NewString()
+	sessionID := uuid.Must(uuid.NewV4()).String()
 	expiry := time.Now().UTC().Add(sessionDuration)
 
 	_, err := sqlite.DB.Exec(
@@ -264,20 +264,20 @@ func userRow(id int) map[string]any {
 	}
 
 	u := map[string]any{
-		"id":         id,
-		"firstName":  firstName,
-		"lastName":   lastName,
-		"name":       name,
-		"email":      email,
+		"id":          id,
+		"firstName":   firstName,
+		"lastName":    lastName,
+		"name":        name,
+		"email":       email,
 		"dateOfBirth": dob,
-		"avatar":     avatar,
-		"handle":     handle,
-		"isPrivate":  isPublic == 0,
-		"followers":  followers,
-		"following":  following,
-		"bio":        bioText,
-		"joinedAt":   createdAt,
-		"cover":      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80",
+		"avatar":      avatar,
+		"handle":      handle,
+		"isPrivate":   isPublic == 0,
+		"followers":   followers,
+		"following":   following,
+		"bio":         bioText,
+		"joinedAt":    createdAt,
+		"cover":       "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80",
 	}
 	if nickname.Valid {
 		u["nickname"] = nickname.String

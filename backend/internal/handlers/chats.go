@@ -11,7 +11,7 @@ import (
 	"social-net/internal/response"
 	"social-net/internal/ws"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid"
 )
 
 func ListConversations(w http.ResponseWriter, r *http.Request) {
@@ -230,7 +230,9 @@ func PostMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req struct{ Text string `json:"text"` }
+	var req struct {
+		Text string `json:"text"`
+	}
 	if err := decodeJSON(r, &req); err != nil || req.Text == "" {
 		response.Error(w, http.StatusBadRequest, "text is required")
 		return
@@ -313,7 +315,7 @@ func StartConversation(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	convID := uuid.New().String()
+	convID := uuid.Must(uuid.NewV4()).String()
 	tx, err := sqlite.DB.Begin()
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "something went wrong")
@@ -453,7 +455,9 @@ func SendPrivateMessageHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req struct{ Content string `json:"content"` }
+	var req struct {
+		Content string `json:"content"`
+	}
 	if err := decodeJSON(r, &req); err != nil || req.Content == "" {
 		response.Error(w, http.StatusBadRequest, "content is required")
 		return
@@ -498,7 +502,9 @@ func SendGroupMessageHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req struct{ Content string `json:"content"` }
+	var req struct {
+		Content string `json:"content"`
+	}
 	if err := decodeJSON(r, &req); err != nil || req.Content == "" {
 		response.Error(w, http.StatusBadRequest, "content is required")
 		return

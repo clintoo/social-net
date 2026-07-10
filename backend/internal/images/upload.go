@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid"
 )
 
 var allowedMIME = map[string]string{
@@ -40,7 +40,7 @@ func Save(file multipart.File, header *multipart.FileHeader, category string) (s
 		return "", "", fmt.Errorf("create upload dir: %w", err)
 	}
 
-	name := uuid.NewString() + ext
+	name := uuid.Must(uuid.NewV4()).String() + ext
 	fullPath := filepath.Join(dir, name)
 
 	out, err := os.Create(fullPath)
@@ -50,12 +50,12 @@ func Save(file multipart.File, header *multipart.FileHeader, category string) (s
 	defer out.Close()
 
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-    return "", "", fmt.Errorf("seek file: %w", err)
-}
+		return "", "", fmt.Errorf("seek file: %w", err)
+	}
 
-if _, err := io.Copy(out, file); err != nil {
-    os.Remove(fullPath)
-    return "", "", fmt.Errorf("write file: %w", err)
-}
+	if _, err := io.Copy(out, file); err != nil {
+		os.Remove(fullPath)
+		return "", "", fmt.Errorf("write file: %w", err)
+	}
 	return filepath.ToSlash(fullPath), mime, nil
 }

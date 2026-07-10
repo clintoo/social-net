@@ -179,11 +179,11 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Text             string   `json:"text"`
-		Image            string   `json:"image"`
-		Privacy          string   `json:"privacy"`
-		GroupID          *int     `json:"groupId"`
-		AllowedFollowers []int    `json:"allowedFollowers"`
+		Text             string `json:"text"`
+		Image            string `json:"image"`
+		Privacy          string `json:"privacy"`
+		GroupID          *int   `json:"groupId"`
+		AllowedFollowers []int  `json:"allowedFollowers"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		response.Error(w, http.StatusBadRequest, "invalid request body")

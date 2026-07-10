@@ -1,9 +1,9 @@
 package route
 
 import (
+	"log"
 	"net/http"
 	"strings"
-	"log"
 
 	"social-net/internal/handlers"
 	"social-net/internal/middlewares"
