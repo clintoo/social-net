@@ -17,9 +17,9 @@ func CanSendPrivateMessage(senderID, recipientID int) (bool, string) {
 
 	var linked int
 	sqlite.DB.QueryRow(`
-		SELECT 1 FROM follows
-		WHERE (follower_id = ? AND following_id = ?)
-		   OR (follower_id = ? AND following_id = ?)
+		SELECT 1 FROM followers
+		WHERE (follower_id = ? AND following_id = ? AND status = 'accepted')
+		   OR (follower_id = ? AND following_id = ? AND status = 'accepted')
 	`, senderID, recipientID, recipientID, senderID).Scan(&linked)
 	if linked != 1 {
 		return false, "users must follow each other or one must follow the other"
@@ -28,7 +28,7 @@ func CanSendPrivateMessage(senderID, recipientID int) (bool, string) {
 	var recipientFollowsSender, isPublic int
 	sqlite.DB.QueryRow(`
 		SELECT
-			(SELECT COUNT(*) FROM follows WHERE follower_id = ? AND following_id = ?),
+			(SELECT COUNT(*) FROM followers WHERE follower_id = ? AND following_id = ? AND status = 'accepted'),
 			(SELECT is_public FROM users WHERE id = ?)
 	`, recipientID, senderID, recipientID).Scan(&recipientFollowsSender, &isPublic)
 

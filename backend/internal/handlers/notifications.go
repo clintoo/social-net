@@ -133,7 +133,7 @@ func scanNotifications(rows *sql.Rows) []map[string]any {
 				text += " sent you a follow request"
 			case "follow_accepted":
 				text += " accepted your follow request"
-			case "group_invitation", "group_invite":
+			case "group_invite":
 				text += " invited you to a group"
 			case "group_join_request":
 				text += " wants to join your group"

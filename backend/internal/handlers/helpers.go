@@ -78,7 +78,7 @@ func createNotification(recipientID int, notifType string, actorID, entityID int
 			text += " sent you a follow request"
 		case "follow_accepted":
 			text += " accepted your follow request"
-		case "group_invitation":
+		case "group_invite":
 			text += " invited you to a group"
 		case "group_join_request":
 			text += " wants to join your group"

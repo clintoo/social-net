@@ -173,7 +173,7 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	invID, _ := res.LastInsertId()
-	createNotification(req.InviteeID, "group_invitation", userID, int(invID), "group_invitation")
+	createNotification(req.InviteeID, "group_invite", userID, int(invID), "group_invite")
 	response.JSON(w, http.StatusOK, map[string]string{"message": "invitation sent"})
 }
 
@@ -779,10 +779,11 @@ func ListEvents(w http.ResponseWriter, r *http.Request) {
 	query := `
 		SELECT ge.id, ge.group_id, ge.title, ge.description, ge.starts_at, ge.ends_at, ge.location, ge.online, ge.creator_id,
 		       (SELECT COUNT(*) FROM event_responses WHERE event_id = ge.id AND response = 'going') AS attendees_count,
-		       EXISTS(SELECT 1 FROM event_responses WHERE event_id = ge.id AND user_id = ? AND response = 'going') AS going
+		       EXISTS(SELECT 1 FROM event_responses WHERE event_id = ge.id AND user_id = ? AND response = 'going') AS going,
+		       (SELECT response FROM event_responses WHERE event_id = ge.id AND user_id = ?)
 		FROM group_events ge WHERE 1=1
 	`
-	args := []any{userID}
+	args := []any{userID, userID}
 
 	if groupIDFilter != "" {
 		gid, err := parseInt(groupIDFilter)
@@ -793,7 +794,7 @@ func ListEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if filter == "joined" {
-		query += " AND EXISTS(SELECT 1 FROM event_responses WHERE event_id = ge.id AND user_id = ? AND response = 'going')"
+		query += " AND EXISTS(SELECT 1 FROM event_responses WHERE event_id = ge.id AND user_id = ? AND (response = 'going' OR response = 'not_going'))"
 		args = append(args, userID)
 	} else if filter == "created" {
 		query += " AND ge.creator_id = ?"
@@ -818,13 +819,17 @@ func ListEvents(w http.ResponseWriter, r *http.Request) {
 		var endsAt, location sql.NullString
 		var online int
 		var going bool
-		rows.Scan(&id, &groupID, &title, &desc, &startsAt, &endsAt, &location, &online, &creatorID, &attendees, &going)
+		var userResp sql.NullString
+		rows.Scan(&id, &groupID, &title, &desc, &startsAt, &endsAt, &location, &online, &creatorID, &attendees, &going, &userResp)
 
 		e := map[string]any{
 			"id": id, "groupId": groupID, "title": title,
 			"description": desc, "startsAt": startsAt,
 			"online": online == 1, "hostId": creatorID,
 			"attendees": attendees, "going": going,
+		}
+		if userResp.Valid {
+			e["response"] = userResp.String
 		}
 		if endsAt.Valid {
 			e["endsAt"] = endsAt.String
@@ -862,12 +867,14 @@ func GetEvent(w http.ResponseWriter, r *http.Request) {
 	var endsAt, location sql.NullString
 	var online int
 	var going bool
+	var userResp sql.NullString
 	err = sqlite.DB.QueryRow(`
 		SELECT ge.id, ge.group_id, ge.title, ge.description, ge.starts_at, ge.ends_at, ge.location, ge.online, ge.creator_id,
 		       (SELECT COUNT(*) FROM event_responses WHERE event_id = ge.id AND response = 'going') AS attendees_count,
-		       EXISTS(SELECT 1 FROM event_responses WHERE event_id = ge.id AND user_id = ? AND response = 'going') AS going
+		       EXISTS(SELECT 1 FROM event_responses WHERE event_id = ge.id AND user_id = ? AND response = 'going') AS going,
+		       (SELECT response FROM event_responses WHERE event_id = ge.id AND user_id = ?)
 		FROM group_events ge WHERE ge.id = ?
-	`, userID, eventID).Scan(&id, &groupID, &title, &desc, &startsAt, &endsAt, &location, &online, &creatorID, &attendees, &going)
+	`, userID, userID, eventID).Scan(&id, &groupID, &title, &desc, &startsAt, &endsAt, &location, &online, &creatorID, &attendees, &going, &userResp)
 	if err != nil {
 		response.Error(w, http.StatusNotFound, "event not found")
 		return
@@ -878,6 +885,9 @@ func GetEvent(w http.ResponseWriter, r *http.Request) {
 		"description": desc, "startsAt": startsAt,
 		"online": online == 1, "hostId": creatorID,
 		"attendees": attendees, "going": going,
+	}
+	if userResp.Valid {
+		e["response"] = userResp.String
 	}
 	if endsAt.Valid {
 		e["endsAt"] = endsAt.String
@@ -905,12 +915,20 @@ func ToggleEventGoing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var going int
-	sqlite.DB.QueryRow("SELECT 1 FROM event_responses WHERE event_id = ? AND user_id = ? AND response = 'going'", eventID, userID).Scan(&going)
-	if going == 1 {
+	var req struct {
+		Response string `json:"response"`
+	}
+	if err := decodeJSON(r, &req); err != nil || (req.Response != "going" && req.Response != "not_going") {
+		response.Error(w, http.StatusBadRequest, "response must be 'going' or 'not_going'")
+		return
+	}
+
+	var existing string
+	sqlite.DB.QueryRow("SELECT response FROM event_responses WHERE event_id = ? AND user_id = ?", eventID, userID).Scan(&existing)
+	if existing == req.Response {
 		sqlite.DB.Exec("DELETE FROM event_responses WHERE event_id = ? AND user_id = ?", eventID, userID)
 	} else {
-		sqlite.DB.Exec(`INSERT OR REPLACE INTO event_responses (event_id, user_id, response) VALUES (?, ?, 'going')`, eventID, userID)
+		sqlite.DB.Exec(`INSERT OR REPLACE INTO event_responses (event_id, user_id, response) VALUES (?, ?, ?)`, eventID, userID, req.Response)
 	}
 
 	GetEvent(w, r)
