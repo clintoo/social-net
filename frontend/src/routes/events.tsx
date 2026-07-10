@@ -235,8 +235,8 @@ function Grid({ filter }: { filter: "upcoming" | "joined" | "created" }) {
 
 function EventCard({ e }: { e: EventItem }) {
   const qc = useQueryClient();
-  const toggle = useMutation({
-    mutationFn: () => eventService.toggleGoing(e.id),
+  const respond = useMutation({
+    mutationFn: (r: "going" | "not_going") => eventService.respondToEvent(e.id, r),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
   });
   const date = new Date(e.startsAt);
@@ -263,8 +263,23 @@ function EventCard({ e }: { e: EventItem }) {
           <div className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5" />{e.attendees} going</div>
         </div>
         <div className="mt-3 flex gap-2">
-          <Button size="sm" variant={e.going ? "secondary" : "default"} onClick={() => toggle.mutate()} className={cn("flex-1")}>
-            {e.going ? "Going" : "Join event"}
+          <Button
+            size="sm"
+            variant={e.response === "going" ? "default" : "outline"}
+            onClick={() => respond.mutate("going")}
+            disabled={respond.isPending}
+            className={cn("flex-1")}
+          >
+            {e.response === "going" ? "Going ✓" : "Going"}
+          </Button>
+          <Button
+            size="sm"
+            variant={e.response === "not_going" ? "secondary" : "outline"}
+            onClick={() => respond.mutate("not_going")}
+            disabled={respond.isPending}
+            className={cn("flex-1")}
+          >
+            {e.response === "not_going" ? "Not going ✗" : "Not going"}
           </Button>
           <Button size="sm" variant="outline" asChild>
             <Link to="/event/$id" params={{ id: String(e.id) }}>Details</Link>

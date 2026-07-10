@@ -65,10 +65,10 @@ function ProfilePage() {
             <div className="flex gap-2 pb-1">
               {isOwn ? (
                 <>
-                  <Link href="/settings">
+                  <Link to="/settings">
                     <Button variant="outline" size="sm">Edit profile</Button>
-                    <Button variant="ghost" size="icon" className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>
                   </Link>
+                  <Button variant="ghost" size="icon" className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>
                 </>
               ) : (
                 <>

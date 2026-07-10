@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { chatService, userService } from "@/services/mockApi";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { Sidebar } from "@/components/layout/AppNav";
 import { Send, Smile, Paperclip, Phone, Video, Info, ArrowLeft, Search, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -299,7 +300,9 @@ function Thread({ id }: { id: string }) {
   const { data: messages = [] } = useQuery({ queryKey: ["messages", id], queryFn: () => chatService.getMessages(id) });
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const emojiBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const unsub = chatService.subscribe(id, (msg) => {
@@ -397,9 +400,17 @@ function Thread({ id }: { id: string }) {
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t p-3 flex items-end gap-2">
-        <button className="p-2 rounded-full hover:bg-accent text-muted-foreground" aria-label="Attach"><Paperclip className="h-4 w-4" /></button>
-        <button className="p-2 rounded-full hover:bg-accent text-muted-foreground" aria-label="Emoji"><Smile className="h-4 w-4" /></button>
+      <div className="border-t p-3 flex items-end gap-2 relative">
+        <button className="p-2 rounded-full hover:bg-accent text-muted-foreground shrink-0" aria-label="Attach"><Paperclip className="h-4 w-4" /></button>
+        <button ref={emojiBtnRef} onClick={() => setShowEmojiPicker((v) => !v)} className="p-2 rounded-full hover:bg-accent text-muted-foreground shrink-0" aria-label="Emoji"><Smile className="h-4 w-4" /></button>
+        <EmojiPicker
+          open={showEmojiPicker}
+          onClose={() => setShowEmojiPicker(false)}
+          triggerRef={emojiBtnRef}
+          onEmojiSelect={(emoji) => {
+            setDraft((prev) => prev + emoji)
+          }}
+        />
         <textarea
           rows={1}
           value={draft}
@@ -408,7 +419,7 @@ function Thread({ id }: { id: string }) {
           placeholder="Type a message…"
           className="flex-1 max-h-32 resize-none rounded-2xl border bg-muted/40 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
         />
-        <Button size="icon" className="h-9 w-9 rounded-full" onClick={handleSend} disabled={!draft.trim()}>
+        <Button size="icon" className="h-9 w-9 rounded-full shrink-0" onClick={handleSend} disabled={!draft.trim()}>
           <Send className="h-4 w-4" />
         </Button>
       </div>

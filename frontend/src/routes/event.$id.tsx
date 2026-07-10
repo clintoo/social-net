@@ -28,7 +28,7 @@ function EventDetailsPage() {
   });
 
   const toggle = useMutation({
-    mutationFn: () => eventService.toggleGoing(id),
+    mutationFn: (response: "going" | "not_going") => eventService.respondToEvent(id, response),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["event", id] });
       qc.invalidateQueries({ queryKey: ["events"] });
@@ -160,11 +160,21 @@ function EventDetailsPage() {
             <div className="mt-6 flex gap-3">
               <Button
                 size="lg"
-                variant={event.going ? "secondary" : "default"}
-                onClick={() => toggle.mutate()}
+                variant={event.response === "going" ? "default" : "outline"}
+                onClick={() => toggle.mutate("going")}
+                disabled={toggle.isPending}
                 className={cn("flex-1 sm:flex-none")}
               >
-                {event.going ? "Going" : "Join event"}
+                {event.response === "going" ? "Going ✓" : "Going"}
+              </Button>
+              <Button
+                size="lg"
+                variant={event.response === "not_going" ? "secondary" : "outline"}
+                onClick={() => toggle.mutate("not_going")}
+                disabled={toggle.isPending}
+                className={cn("flex-1 sm:flex-none")}
+              >
+                {event.response === "not_going" ? "Not going ✗" : "Not going"}
               </Button>
             </div>
           </div>

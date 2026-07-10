@@ -77,6 +77,7 @@ export interface EventItem {
   hostId: ID;
   attendees: number;
   going?: boolean;
+  response?: "going" | "not_going";
 }
 
 export type NotificationType =

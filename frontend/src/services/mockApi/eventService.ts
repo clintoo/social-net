@@ -23,9 +23,9 @@ export async function get(id: string): Promise<EventItem> {
   return apiRequest(`/api/events/${id}`);
 }
 
-export async function toggleGoing(id: string): Promise<EventItem> {
+export async function respondToEvent(id: string, response: "going" | "not_going"): Promise<EventItem> {
   return apiRequest(`/api/events/${id}/respond`, {
     method: "POST",
-    body: JSON.stringify({ response: "going" }),
+    body: JSON.stringify({ response }),
   });
 }
