@@ -40,8 +40,38 @@ func CreateGroup(w http.ResponseWriter, r *http.Request) {
 	}
 	groupID, _ := res.LastInsertId()
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
-	tx.Exec(`INSERT INTO group_members (group_id, user_id, role, status, joined_at) VALUES (?, ?, 'creator', 'active', ?)`, groupID, userID, now)
-	tx.Commit()
+	_, err = tx.Exec(`INSERT INTO group_members (group_id, user_id, role, status, joined_at) VALUES (?, ?, 'creator', 'active', ?)`, groupID, userID, now)
+	if err != nil {
+		tx.Rollback()
+		response.Error(w, http.StatusInternalServerError, "something went wrong")
+		return
+	}
+
+	// Auto-create a conversation for the group
+	convID := uuid.Must(uuid.NewV4()).String()
+	_, err = tx.Exec("INSERT INTO conversations (id, kind, title) VALUES (?, 'group', ?)", convID, req.Title)
+	if err != nil {
+		tx.Rollback()
+		response.Error(w, http.StatusInternalServerError, "something went wrong")
+		return
+	}
+	_, err = tx.Exec("INSERT INTO conversation_participants (conversation_id, user_id) VALUES (?, ?)", convID, userID)
+	if err != nil {
+		tx.Rollback()
+		response.Error(w, http.StatusInternalServerError, "something went wrong")
+		return
+	}
+	_, err = tx.Exec("UPDATE groups SET conversation_id = ? WHERE id = ?", convID, groupID)
+	if err != nil {
+		tx.Rollback()
+		response.Error(w, http.StatusInternalServerError, "something went wrong")
+		return
+	}
+
+	if err := tx.Commit(); err != nil {
+		response.Error(w, http.StatusInternalServerError, "something went wrong")
+		return
+	}
 
 	response.JSON(w, http.StatusCreated, map[string]any{"id": groupID, "message": "group created"})
 }
@@ -56,7 +86,7 @@ func ListGroups(w http.ResponseWriter, r *http.Request) {
 	filter := r.URL.Query().Get("filter")
 
 	query := `
-		SELECT g.id, g.title, g.description, g.creator_id, g.created_at,
+		SELECT g.id, g.title, g.description, g.creator_id, g.created_at, g.conversation_id,
 		       (SELECT COUNT(*) FROM group_members WHERE group_id = g.id AND status = 'active') AS members_count,
 		       COALESCE((SELECT CASE WHEN user_id = ? AND role = 'creator' THEN 'owner' WHEN status = 'active' THEN 'member' ELSE status END FROM group_members WHERE group_id = g.id AND user_id = ?), 'none') AS membership
 		FROM groups g
@@ -83,11 +113,13 @@ func ListGroups(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var id, creatorID, members int
 		var title, desc, createdAt, membership string
-		rows.Scan(&id, &title, &desc, &creatorID, &createdAt, &members, &membership)
+		var convID sql.NullString
+		rows.Scan(&id, &title, &desc, &creatorID, &createdAt, &convID, &members, &membership)
 		groups = append(groups, map[string]any{
 			"id": id, "name": title, "description": desc,
 			"creatorId": creatorID, "createdAt": createdAt,
 			"members": members, "membership": membership,
+			"conversationId": convID.String,
 			"online":   0,
 			"category": "General", "privacy": "public",
 			"activity": "medium",
@@ -117,12 +149,13 @@ func GetGroup(w http.ResponseWriter, r *http.Request) {
 	var title, desc, createdAt string
 	var creatorID, members int
 	var membership string
+	var convID sql.NullString
 	err = sqlite.DB.QueryRow(`
-		SELECT g.title, g.description, g.created_at, g.creator_id,
+		SELECT g.title, g.description, g.created_at, g.creator_id, g.conversation_id,
 		       (SELECT COUNT(*) FROM group_members WHERE group_id = g.id AND status = 'active') AS members_count,
 		       COALESCE((SELECT CASE WHEN user_id = ? AND role = 'creator' THEN 'owner' WHEN status = 'active' THEN 'member' ELSE status END FROM group_members WHERE group_id = g.id AND user_id = ?), 'none') AS membership
 		FROM groups g WHERE g.id = ?
-	`, userID, userID, groupID).Scan(&title, &desc, &createdAt, &creatorID, &members, &membership)
+	`, userID, userID, groupID).Scan(&title, &desc, &createdAt, &creatorID, &convID, &members, &membership)
 	if err != nil {
 		response.Error(w, http.StatusNotFound, "group not found")
 		return
@@ -132,6 +165,7 @@ func GetGroup(w http.ResponseWriter, r *http.Request) {
 		"id": groupID, "name": title, "description": desc,
 		"creatorId": creatorID, "createdAt": createdAt,
 		"members": members, "membership": membership,
+		"conversationId": convID.String,
 		"online":   0,
 		"category": "General", "privacy": "public",
 		"activity": "medium",
@@ -206,6 +240,7 @@ func AcceptGroupInvitation(w http.ResponseWriter, r *http.Request) {
 	tx.Exec(`UPDATE notifications SET is_read = 1 WHERE entity_id = ? AND entity_type = 'group_invitation'`, invID)
 	tx.Commit()
 
+	addUserToGroupConversation(groupID, userID)
 	response.JSON(w, http.StatusOK, map[string]string{"message": "invitation accepted"})
 }
 
@@ -298,6 +333,7 @@ func AcceptJoinRequest(w http.ResponseWriter, r *http.Request) {
 	tx.Exec(`UPDATE notifications SET is_read = 1 WHERE entity_id = ? AND entity_type = 'group_join_request'`, reqID)
 	tx.Commit()
 
+	addUserToGroupConversation(groupID, requesterID)
 	response.JSON(w, http.StatusOK, map[string]string{"message": "join request accepted"})
 }
 
@@ -360,6 +396,7 @@ func JoinGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tx.Commit()
+	addUserToGroupConversation(groupID, userID)
 	response.JSON(w, http.StatusOK, map[string]string{"message": "joined group"})
 }
 
@@ -377,6 +414,7 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sqlite.DB.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ? AND role != 'creator'`, groupID, userID)
+	removeUserFromGroupConversation(groupID, userID)
 	response.JSON(w, http.StatusOK, map[string]string{"message": "left group"})
 }
 

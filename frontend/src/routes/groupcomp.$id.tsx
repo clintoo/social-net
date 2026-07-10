@@ -57,9 +57,17 @@ function GroupPage() {
   const qc = useQueryClient();
 
   const goToGroupChat = useMutation({
-    mutationFn: () => groupService.getOrCreateConversation(id),
+    mutationFn: () => {
+      if (group?.conversationId) {
+        navigate({ to: "/messages/$id", params: { id: group.conversationId } });
+        return Promise.resolve(null);
+      }
+      return groupService.getOrCreateConversation(id);
+    },
     onSuccess: (conv) => {
-      navigate({ to: "/messages/$id", params: { id: conv.id } });
+      if (conv) {
+        navigate({ to: "/messages/$id", params: { id: conv.id } });
+      }
     },
   });
 

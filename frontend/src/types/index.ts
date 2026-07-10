@@ -62,6 +62,7 @@ export interface Group {
   privacy: "public" | "private";
   membership: "none" | "member" | "pending" | "invited" | "owner";
   activity: "low" | "medium" | "high";
+  conversationId?: string;
 }
 
 export interface EventItem {

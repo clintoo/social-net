@@ -62,6 +62,22 @@ func isGroupMember(groupID, userID int) bool {
 	return exists == 1
 }
 
+func addUserToGroupConversation(groupID, userID int) {
+	var convID string
+	err := sqlite.DB.QueryRow("SELECT COALESCE(conversation_id, '') FROM groups WHERE id = ?", groupID).Scan(&convID)
+	if err == nil && convID != "" {
+		sqlite.DB.Exec("INSERT OR IGNORE INTO conversation_participants (conversation_id, user_id) VALUES (?, ?)", convID, userID)
+	}
+}
+
+func removeUserFromGroupConversation(groupID, userID int) {
+	var convID string
+	err := sqlite.DB.QueryRow("SELECT COALESCE(conversation_id, '') FROM groups WHERE id = ?", groupID).Scan(&convID)
+	if err == nil && convID != "" {
+		sqlite.DB.Exec("DELETE FROM conversation_participants WHERE conversation_id = ? AND user_id = ?", convID, userID)
+	}
+}
+
 func createNotification(recipientID int, notifType string, actorID, entityID int, entityType string) {
 	sqlite.DB.Exec(`
 		INSERT INTO notifications (user_id, type, actor_id, entity_id, entity_type)
