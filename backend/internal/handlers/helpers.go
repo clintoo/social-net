@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 
 	"social-net/internal/db/sqlite"
 	imginternal "social-net/internal/images"
+	"social-net/internal/ws"
 )
 
 func decodeJSON(r *http.Request, v any) error {
@@ -65,4 +67,32 @@ func createNotification(recipientID int, notifType string, actorID, entityID int
 		INSERT INTO notifications (user_id, type, actor_id, entity_id, entity_type)
 		VALUES (?, ?, ?, ?, ?)
 	`, recipientID, notifType, actorID, entityID, entityType)
+
+	var fn, ln sql.NullString
+	sqlite.DB.QueryRow("SELECT first_name, last_name FROM users WHERE id = ?", actorID).Scan(&fn, &ln)
+	text := ""
+	if fn.Valid && ln.Valid {
+		text = fn.String + " " + ln.String
+		switch notifType {
+		case "follow_request":
+			text += " sent you a follow request"
+		case "follow_accepted":
+			text += " accepted your follow request"
+		case "group_invitation":
+			text += " invited you to a group"
+		case "group_join_request":
+			text += " wants to join your group"
+		case "event":
+			text += " created an event"
+		}
+	}
+
+	ws.GlobalHub.SendToUser(recipientID, map[string]any{
+		"type": "notification",
+		"data": map[string]any{
+			"type":    notifType,
+			"actorId": actorID,
+			"text":    text,
+		},
+	})
 }

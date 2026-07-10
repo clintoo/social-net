@@ -1,15 +1,14 @@
-FROM node:22-alpine AS builder
+FROM oven/bun:1 AS builder
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN npm install --no-audit
+COPY package.json bun.lock bunfig.toml ./
+RUN bun install --no-audit
 
 COPY . .
-RUN npm run build
+RUN bun run build
 
-# Run stage
-FROM node:22-alpine
+FROM oven/bun:1 AS runner
 
 WORKDIR /app
 
@@ -22,4 +21,4 @@ EXPOSE 3000
 ENV PORT=3000
 ENV NODE_ENV=production
 
-CMD ["node", "dist/server/server.js"]
+CMD ["bun", "run", "dist/server/server.js"]
