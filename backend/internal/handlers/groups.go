@@ -186,8 +186,11 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "invalid group id")
 		return
 	}
-	if !isGroupMember(groupID, userID) {
-		response.Error(w, http.StatusForbidden, "not a group member")
+
+	var creatorID int
+	err = sqlite.DB.QueryRow(`SELECT creator_id FROM groups WHERE id = ?`, groupID).Scan(&creatorID)
+	if err != nil || creatorID != userID {
+		response.Error(w, http.StatusForbidden, "only the group owner can invite members")
 		return
 	}
 

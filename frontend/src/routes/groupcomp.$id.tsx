@@ -15,7 +15,7 @@ import {
   Send,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { groupService } from "@/services/mockApi";
+import { groupService, userService } from "@/services/mockApi";
 import type { Post, User, Comment } from "@/types";
 import { Button } from "@/components/ui/button";
 import { fmtCount } from "@/lib/format";
@@ -110,6 +110,23 @@ function GroupPage() {
         qc.invalidateQueries({ queryKey: ["groups"] }),
         qc.invalidateQueries({ queryKey: ["group-posts", id] }),
       ]);
+    },
+  });
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [invitedUsers, setInvitedUsers] = useState<Set<string>>(new Set());
+
+  const { data: searchResults = [] } = useQuery({
+    queryKey: ["search-users", searchQuery],
+    queryFn: () => userService.listUsers(searchQuery || undefined),
+    enabled: searchQuery.length > 0,
+  });
+
+  const sendInvite = useMutation({
+    mutationFn: (userId: string) => groupService.invite(id, userId),
+    onSuccess: (_data, userId) => {
+      setInvitedUsers((prev) => new Set(prev).add(userId));
+      qc.invalidateQueries({ queryKey: ["group", id] });
     },
   });
 
@@ -419,6 +436,62 @@ function GroupPage() {
 
           {activeTab === "settings" && (
             <div className="space-y-4 text-muted-foreground">
+              {group.membership === "owner" && (
+                <div className="p-4 bg-muted rounded-lg">
+                  <h3 className="font-medium text-foreground">Invite Members</h3>
+                  <p className="text-sm mt-1">Search for users to invite to this group.</p>
+                  <div className="mt-3 relative">
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search users by name..."
+                      className="w-full pl-9 pr-3 py-2 border rounded-lg text-sm outline-none focus:border-primary bg-background"
+                    />
+                  </div>
+                  {searchQuery.length > 0 && (
+                    <div className="mt-3 space-y-2 max-h-60 overflow-y-auto">
+                      {searchResults.length === 0 && (
+                        <p className="text-sm">No users found.</p>
+                      )}
+                      {searchResults.map((user) => {
+                        const alreadyInvited = invitedUsers.has(user.id);
+                        const isMember = members.some((m) => m.id === user.id);
+                        return (
+                          <div
+                            key={user.id}
+                            className="flex items-center gap-3 p-2 hover:bg-accent rounded-lg transition-colors"
+                          >
+                            <img
+                              src={user.avatar}
+                              alt={user.name}
+                              className="w-8 h-8 rounded-full object-cover"
+                            />
+                            <span className="flex-1 text-sm font-medium text-foreground">{user.name}</span>
+                            {isMember ? (
+                              <span className="text-xs text-muted-foreground">Member</span>
+                            ) : alreadyInvited ? (
+                              <span className="text-xs text-green-600">Invited</span>
+                            ) : (
+                              <Button
+                                size="sm"
+                                onClick={() => sendInvite.mutate(user.id)}
+                                disabled={sendInvite.isPending}
+                              >
+                                {sendInvite.isPending ? (
+                                  <Loader2 size={14} className="animate-spin" />
+                                ) : (
+                                  "Invite"
+                                )}
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="p-4 bg-muted rounded-lg">
                 <h3 className="font-medium text-foreground">Group Settings</h3>
                 <p className="text-sm mt-1">Manage group name, description, privacy, and more.</p>
