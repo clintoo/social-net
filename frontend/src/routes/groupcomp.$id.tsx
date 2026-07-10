@@ -126,6 +126,7 @@ function GroupPage() {
     mutationFn: (userId: string) => groupService.invite(id, userId),
     onSuccess: (_data, userId) => {
       setInvitedUsers((prev) => new Set(prev).add(userId));
+      setSearchQuery("");
       qc.invalidateQueries({ queryKey: ["group", id] });
     },
   });

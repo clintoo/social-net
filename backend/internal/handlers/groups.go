@@ -202,6 +202,26 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var existingID int
+	var existingStatus string
+	err = sqlite.DB.QueryRow(`
+		SELECT id, status FROM group_invitations WHERE group_id = ? AND invitee_id = ?
+	`, groupID, req.InviteeID).Scan(&existingID, &existingStatus)
+	if err == nil {
+		if existingStatus == "pending" {
+			response.Error(w, http.StatusConflict, "invitation already exists")
+			return
+		}
+		if existingStatus == "accepted" {
+			response.Error(w, http.StatusConflict, "user is already a member")
+			return
+		}
+		sqlite.DB.Exec(`UPDATE group_invitations SET status = 'pending', inviter_id = ? WHERE id = ?`, userID, existingID)
+		createNotification(req.InviteeID, "group_invite", userID, existingID, "group_invite")
+		response.JSON(w, http.StatusOK, map[string]string{"message": "invitation sent"})
+		return
+	}
+
 	res, err := sqlite.DB.Exec(`
 		INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status) VALUES (?, ?, ?, 'pending')
 	`, groupID, userID, req.InviteeID)
@@ -240,7 +260,7 @@ func AcceptGroupInvitation(w http.ResponseWriter, r *http.Request) {
 	tx, _ := sqlite.DB.Begin()
 	tx.Exec(`UPDATE group_invitations SET status = 'accepted' WHERE id = ?`, invID)
 	tx.Exec(`INSERT OR REPLACE INTO group_members (group_id, user_id, role, status, joined_at) VALUES (?, ?, 'member', 'active', ?)`, groupID, userID, now)
-	tx.Exec(`UPDATE notifications SET is_read = 1 WHERE entity_id = ? AND entity_type = 'group_invitation'`, invID)
+	tx.Exec(`UPDATE notifications SET is_read = 1 WHERE entity_id = ? AND entity_type = 'group_invite'`, invID)
 	tx.Commit()
 
 	addUserToGroupConversation(groupID, userID)
@@ -268,7 +288,7 @@ func DeclineGroupInvitation(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusNotFound, "invitation not found")
 		return
 	}
-	sqlite.DB.Exec(`UPDATE notifications SET is_read = 1 WHERE entity_id = ? AND entity_type = 'group_invitation'`, invID)
+	sqlite.DB.Exec(`UPDATE notifications SET is_read = 1 WHERE entity_id = ? AND entity_type = 'group_invite'`, invID)
 	response.JSON(w, http.StatusOK, map[string]string{"message": "invitation declined"})
 }
 

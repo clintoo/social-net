@@ -96,6 +96,7 @@ export interface Notification {
   type: NotificationType;
   actorId: ID;
   targetId?: ID;
+  groupId?: ID;
   createdAt: string;
   read: boolean;
   text: string;

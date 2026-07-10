@@ -78,3 +78,15 @@ export async function getOrCreateConversation(id: string): Promise<Conversation>
 export async function getMembers(id: string): Promise<(User & { role: string })[]> {
   return apiRequest(`/api/groups/${id}/members`);
 }
+
+export async function acceptInvitation(groupId: string, invitationId: string): Promise<void> {
+  await apiRequest(`/api/groups/${groupId}/invitations/${invitationId}/accept`, {
+    method: "POST",
+  });
+}
+
+export async function declineInvitation(groupId: string, invitationId: string): Promise<void> {
+  await apiRequest(`/api/groups/${groupId}/invitations/${invitationId}/decline`, {
+    method: "POST",
+  });
+}

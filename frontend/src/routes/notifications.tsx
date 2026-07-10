@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { notificationService, userService } from "@/services/mockApi";
+import { notificationService, userService, groupService } from "@/services/mockApi";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -97,18 +98,33 @@ function List({ items, loading }: { items: Notification[]; loading: boolean }) {
 }
 
 function Item({ n }: { n: Notification }) {
+  const [action, setAction] = useState<"accept" | "decline" | null>(null);
   const qc = useQueryClient();
   const { data: actor } = useQuery({
     queryKey: ["user", n.actorId],
     queryFn: () => userService.getUser(n.actorId),
   });
-  const accept = useMutation({
+  const acceptFollow = useMutation({
     mutationFn: () => notificationService.acceptFollowRequest(n.actorId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
-  const decline = useMutation({
+  const declineFollow = useMutation({
     mutationFn: () => notificationService.declineFollowRequest(n.actorId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+  const acceptInvite = useMutation({
+    mutationFn: () => groupService.acceptInvitation(String(n.groupId!), String(n.targetId!)),
+    onSuccess: () => {
+      setAction("accept");
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+  const declineInvite = useMutation({
+    mutationFn: () => groupService.declineInvitation(String(n.groupId!), String(n.targetId!)),
+    onSuccess: () => {
+      setAction("decline");
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
   });
   const Icon = ICON[n.type] ?? Bell;
   if (!actor) return null;
@@ -128,9 +144,21 @@ function Item({ n }: { n: Notification }) {
         <div className="text-xs text-muted-foreground mt-0.5">{relTime(n.createdAt)}</div>
         {n.type === "follow_request" && (
           <div className="flex gap-2 mt-2">
-            <Button size="sm" disabled={accept.isPending} onClick={() => accept.mutate()}>Accept</Button>
-            <Button size="sm" variant="outline" disabled={decline.isPending} onClick={() => decline.mutate()}>Decline</Button>
+            <Button size="sm" disabled={acceptFollow.isPending} onClick={() => acceptFollow.mutate()}>Accept</Button>
+            <Button size="sm" variant="outline" disabled={declineFollow.isPending} onClick={() => declineFollow.mutate()}>Decline</Button>
           </div>
+        )}
+        {n.type === "group_invite" && n.groupId && n.targetId && !action && (
+          <div className="flex gap-2 mt-2">
+            <Button size="sm" disabled={acceptInvite.isPending} onClick={() => acceptInvite.mutate()}>Accept</Button>
+            <Button size="sm" variant="outline" disabled={declineInvite.isPending} onClick={() => declineInvite.mutate()}>Decline</Button>
+          </div>
+        )}
+        {n.type === "group_invite" && action === "accept" && (
+          <span className="text-sm text-green-600 font-medium mt-2 block">Invitation accepted</span>
+        )}
+        {n.type === "group_invite" && action === "decline" && (
+          <span className="text-sm text-muted-foreground font-medium mt-2 block">Invitation declined</span>
         )}
       </div>
       {!n.read && <span className="mt-1 h-2 w-2 rounded-full bg-primary live-dot" />}
