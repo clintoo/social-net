@@ -21,10 +21,12 @@ func ListNotifications(w http.ResponseWriter, r *http.Request) {
 	query := `
 		SELECT n.id, n.type, n.actor_id, n.entity_id, n.entity_type, n.is_read, n.created_at,
 		       u.first_name, u.last_name,
-		       gi.group_id
+		       gi.group_id,
+		       gjr.group_id
 		FROM notifications n
 		LEFT JOIN users u ON u.id = n.actor_id
 		LEFT JOIN group_invitations gi ON gi.id = n.entity_id AND n.type = 'group_invite'
+		LEFT JOIN group_join_requests gjr ON gjr.id = n.entity_id AND n.type = 'group_join_request'
 		WHERE n.user_id = ?
 	`
 	if filter == "unread" {
@@ -117,8 +119,8 @@ func scanNotifications(rows *sql.Rows) []map[string]any {
 		var entityType sql.NullString
 		var isRead int
 		var fn, ln sql.NullString
-		var groupID sql.NullInt64
-		rows.Scan(&id, &notifType, &actorID, &entityID, &entityType, &isRead, &createdAt, &fn, &ln, &groupID)
+		var inviteGroupID, joinRequestGroupID sql.NullInt64
+		rows.Scan(&id, &notifType, &actorID, &entityID, &entityType, &isRead, &createdAt, &fn, &ln, &inviteGroupID, &joinRequestGroupID)
 
 		n := map[string]any{
 			"id": id, "type": notifType, "read": isRead == 1, "createdAt": createdAt,
@@ -129,8 +131,10 @@ func scanNotifications(rows *sql.Rows) []map[string]any {
 		if entityID.Valid {
 			n["targetId"] = entityID.Int64
 		}
-		if groupID.Valid {
-			n["groupId"] = groupID.Int64
+		if inviteGroupID.Valid {
+			n["groupId"] = inviteGroupID.Int64
+		} else if joinRequestGroupID.Valid {
+			n["groupId"] = joinRequestGroupID.Int64
 		}
 		if fn.Valid && ln.Valid {
 			text := fn.String + " " + ln.String

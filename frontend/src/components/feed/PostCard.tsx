@@ -9,6 +9,8 @@ import {
   Globe,
   Users as UsersIcon,
   Lock,
+  Image,
+  X,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { imageUrl } from "@/lib/image";
@@ -18,8 +20,9 @@ import { postService } from "@/services/mockApi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { toast } from "sonner";
+import { uploadFile } from "@/services/apiClient";
 
 const PRIVACY = {
   public: { Icon: Globe, label: "Public" },
@@ -36,9 +39,12 @@ export function PostCard({ post }: { post: Post }) {
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState("");
+  const [commentImage, setCommentImage] = useState("");
+  const [commentUploading, setCommentUploading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [sharePrivacy, setSharePrivacy] = useState<Post["privacy"]>("public");
   const [optimistic, setOptimistic] = useState<{ liked: boolean; likes: number } | null>(null);
+  const commentFileRef = useRef<HTMLInputElement>(null);
 
   const { data: comments = [], isLoading: commentsLoading } = useQuery({
     queryKey: ["comments", post.id],
@@ -70,15 +76,39 @@ export function PostCard({ post }: { post: Post }) {
   });
 
   const addCommentMut = useMutation({
-    mutationFn: (text: string) => postService.addComment(post.id, text),
+    mutationFn: ({ text, image }: { text: string; image?: string }) =>
+      postService.addComment(post.id, text, undefined, image),
     onSuccess: () => {
       setCommentText("");
+      setCommentImage("");
       qc.invalidateQueries({ queryKey: ["comments", post.id] });
       qc.invalidateQueries({ queryKey: ["feed"] });
       qc.invalidateQueries({ queryKey: ["user-posts"] });
       toast.success("Comment posted!");
     },
   });
+
+  const handleCommentPhotoClick = () => {
+    commentFileRef.current?.click();
+  };
+
+  const handleCommentPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setCommentUploading(true);
+    try {
+      const res = await uploadFile(file);
+      setCommentImage(res.url);
+      toast.success("Comment photo uploaded");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to upload photo";
+      toast.error(message);
+    } finally {
+      setCommentUploading(false);
+      e.target.value = "";
+    }
+  };
 
   const shareMut = useMutation({
     mutationFn: () =>
@@ -101,7 +131,7 @@ export function PostCard({ post }: { post: Post }) {
   const handleSendComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim()) return;
-    addCommentMut.mutate(commentText);
+    addCommentMut.mutate({ text: commentText.trim(), image: commentImage || undefined });
   };
 
   const liked = optimistic?.liked ?? post.liked;
@@ -213,23 +243,61 @@ export function PostCard({ post }: { post: Post }) {
       {/* Expanded Comments Section */}
       {commentsOpen && (
         <div className="border-t bg-muted/10 pb-3">
-          <form onSubmit={handleSendComment} className="flex gap-2 p-3 items-center">
-            <input
-              type="text"
-              placeholder="Write a comment..."
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              className="flex-1 bg-background rounded-full border px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
-            />
-            <Button
-              type="submit"
-              size="sm"
-              disabled={!commentText.trim() || addCommentMut.isPending}
-              className="rounded-full px-4 text-xs h-8"
-            >
-              Post
-            </Button>
-          </form>
+          <div className="p-3 space-y-2">
+            {commentImage && (
+              <div className="relative inline-block overflow-hidden rounded-xl border bg-background">
+                <img
+                  src={imageUrl(commentImage)}
+                  alt="Comment attachment"
+                  className="max-h-40 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setCommentImage("")}
+                  className="absolute right-2 top-2 rounded-full bg-background/90 p-1 text-foreground shadow"
+                  aria-label="Remove comment image"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleSendComment} className="flex gap-2 items-center">
+              <input
+                type="file"
+                ref={commentFileRef}
+                onChange={handleCommentPhotoChange}
+                accept="image/*"
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={handleCommentPhotoClick}
+                disabled={commentUploading}
+                aria-label="Add comment photo"
+              >
+                <Image className="h-4 w-4" />
+              </Button>
+              <input
+                type="text"
+                placeholder="Write a comment..."
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                className="flex-1 bg-background rounded-full border px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!commentText.trim() || addCommentMut.isPending}
+                className="rounded-full px-4 text-xs h-8"
+              >
+                {addCommentMut.isPending ? "Posting..." : "Post"}
+              </Button>
+            </form>
+          </div>
 
           {commentsLoading ? (
             <div className="text-center py-4 text-xs text-muted-foreground animate-pulse">
@@ -276,6 +344,57 @@ export function PostCard({ post }: { post: Post }) {
                         ? "border-primary bg-primary/5 text-foreground"
                         : "border-border hover:bg-accent text-muted-foreground"
                     }`}
+          <div className="p-3 space-y-2">
+            {commentImage && (
+              <div className="relative inline-block overflow-hidden rounded-xl border bg-background">
+                <img src={imageUrl(commentImage)} alt="Comment attachment" className="max-h-40 object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setCommentImage("")}
+                  className="absolute right-2 top-2 rounded-full bg-background/90 p-1 text-foreground shadow"
+                  aria-label="Remove comment image"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleSendComment} className="flex gap-2 items-center">
+              <input
+                type="file"
+                ref={commentFileRef}
+                onChange={handleCommentPhotoChange}
+                accept="image/*"
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={handleCommentPhotoClick}
+                disabled={commentUploading}
+                aria-label="Add comment photo"
+              >
+                <Image className="h-4 w-4" />
+              </Button>
+              <input
+                type="text"
+                placeholder="Write a comment..."
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                className="flex-1 bg-background rounded-full border px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!commentText.trim() || addCommentMut.isPending}
+                className="rounded-full px-4 text-xs h-8"
+              >
+                {addCommentMut.isPending ? "Posting..." : "Post"}
+              </Button>
+            </form>
+          </div>
                   >
                     <ItemIcon className="h-4 w-4" />
                     <span>{PRIVACY[k].label}</span>
@@ -385,6 +504,15 @@ function CommentRow({
           <p className="mt-1 text-foreground text-xs leading-normal whitespace-pre-wrap">
             {comment.text}
           </p>
+          {comment.image && (
+            <div className="mt-2 overflow-hidden rounded-xl border bg-background">
+              <img
+                src={imageUrl(comment.image)}
+                alt="Comment attachment"
+                className="max-h-72 w-full object-cover"
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-4 mt-1.5 ml-2 text-[10px] text-muted-foreground select-none">

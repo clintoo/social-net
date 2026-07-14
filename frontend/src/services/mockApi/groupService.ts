@@ -63,11 +63,12 @@ export async function getComments(groupId: string, postId: string): Promise<Comm
 export async function addComment(
   groupId: string,
   postId: string,
-  content: string
+  content: string,
+  image?: string
 ): Promise<{ id: string }> {
   return apiRequest(`/api/groups/${groupId}/posts/${postId}/comments`, {
     method: "POST",
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ content, image }),
   });
 }
 
@@ -87,6 +88,18 @@ export async function acceptInvitation(groupId: string, invitationId: string): P
 
 export async function declineInvitation(groupId: string, invitationId: string): Promise<void> {
   await apiRequest(`/api/groups/${groupId}/invitations/${invitationId}/decline`, {
+    method: "POST",
+  });
+}
+
+export async function acceptJoinRequest(groupId: string, requestId: string): Promise<void> {
+  await apiRequest(`/api/groups/${groupId}/join-requests/${requestId}/accept`, {
+    method: "POST",
+  });
+}
+
+export async function declineJoinRequest(groupId: string, requestId: string): Promise<void> {
+  await apiRequest(`/api/groups/${groupId}/join-requests/${requestId}/decline`, {
     method: "POST",
   });
 }

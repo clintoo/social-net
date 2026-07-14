@@ -21,6 +21,7 @@ const ICON: Record<Notification["type"], any> = {
   follow_request: UserPlus,
   follow_accepted: Check,
   group_invite: Users,
+  group_join_request: UserPlus,
   event: Calendar,
   like: Heart,
   comment: MessageCircle,
@@ -64,7 +65,7 @@ function NotificationsPage() {
           <List items={group((n) => n.type === "follow_request" || n.type === "follow_accepted")} loading={isLoading} />
         </TabsContent>
         <TabsContent value="groups" className="mt-4">
-          <List items={group((n) => n.type === "group_invite")} loading={isLoading} />
+          <List items={group((n) => n.type === "group_invite" || n.type === "group_join_request")} loading={isLoading} />
         </TabsContent>
         <TabsContent value="events" className="mt-4">
           <List items={group((n) => n.type === "event")} loading={isLoading} />
@@ -126,6 +127,20 @@ function Item({ n }: { n: Notification }) {
       qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
+  const acceptJoinRequest = useMutation({
+    mutationFn: () => groupService.acceptJoinRequest(String(n.groupId!), String(n.targetId!)),
+    onSuccess: () => {
+      setAction("accept");
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+  const declineJoinRequest = useMutation({
+    mutationFn: () => groupService.declineJoinRequest(String(n.groupId!), String(n.targetId!)),
+    onSuccess: () => {
+      setAction("decline");
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
   const Icon = ICON[n.type] ?? Bell;
   if (!actor) return null;
   return (
@@ -154,11 +169,23 @@ function Item({ n }: { n: Notification }) {
             <Button size="sm" variant="outline" disabled={declineInvite.isPending} onClick={() => declineInvite.mutate()}>Decline</Button>
           </div>
         )}
+        {n.type === "group_join_request" && n.groupId && n.targetId && !action && (
+          <div className="flex gap-2 mt-2">
+            <Button size="sm" disabled={acceptJoinRequest.isPending} onClick={() => acceptJoinRequest.mutate()}>Accept</Button>
+            <Button size="sm" variant="outline" disabled={declineJoinRequest.isPending} onClick={() => declineJoinRequest.mutate()}>Decline</Button>
+          </div>
+        )}
         {n.type === "group_invite" && action === "accept" && (
           <span className="text-sm text-green-600 font-medium mt-2 block">Invitation accepted</span>
         )}
         {n.type === "group_invite" && action === "decline" && (
           <span className="text-sm text-muted-foreground font-medium mt-2 block">Invitation declined</span>
+        )}
+        {n.type === "group_join_request" && action === "accept" && (
+          <span className="text-sm text-green-600 font-medium mt-2 block">Join request accepted</span>
+        )}
+        {n.type === "group_join_request" && action === "decline" && (
+          <span className="text-sm text-muted-foreground font-medium mt-2 block">Join request declined</span>
         )}
       </div>
       {!n.read && <span className="mt-1 h-2 w-2 rounded-full bg-primary live-dot" />}

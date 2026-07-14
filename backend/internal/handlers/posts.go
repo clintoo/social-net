@@ -400,9 +400,18 @@ func GetPostComments(w http.ResponseWriter, r *http.Request) {
 		var likes int
 		var liked bool
 		rows.Scan(&id, &postIDv, &authorID, &content, &createdAt, &likes, &liked)
+
+		var imagePath sql.NullString
+		sqlite.DB.QueryRow(`SELECT file_path FROM post_images WHERE comment_id = ? LIMIT 1`, id).Scan(&imagePath)
 		comments = append(comments, map[string]any{
 			"id": id, "postId": postIDv, "authorId": authorID,
 			"text": content, "createdAt": createdAt, "likes": likes, "liked": liked,
+			"image": func() string {
+				if imagePath.Valid {
+					return imagePath.String
+				}
+				return ""
+			}(),
 		})
 	}
 	if comments == nil {
@@ -426,8 +435,8 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		Text     string `json:"text"`
-		Image    string `json:"image"`
 		ParentID *int   `json:"parentId"`
+		Image    string `json:"image"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		response.Error(w, http.StatusBadRequest, "invalid request body")
@@ -438,21 +447,32 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var res sql.Result
-	if req.ParentID != nil && *req.ParentID > 0 {
-		res, err = sqlite.DB.Exec(`INSERT INTO comments (post_id, user_id, content, parent_id) VALUES (?, ?, ?, ?)`, postID, userID, req.Text, *req.ParentID)
-	} else {
-		res, err = sqlite.DB.Exec(`INSERT INTO comments (post_id, user_id, content) VALUES (?, ?, ?)`, postID, userID, req.Text)
-	}
+	tx, err := sqlite.DB.Begin()
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "something went wrong")
 		return
 	}
+
+	var res sql.Result
+	if req.ParentID != nil && *req.ParentID > 0 {
+		res, err = tx.Exec(`INSERT INTO comments (post_id, user_id, content, parent_id) VALUES (?, ?, ?, ?)`, postID, userID, req.Text, *req.ParentID)
+	} else {
+		res, err = tx.Exec(`INSERT INTO comments (post_id, user_id, content) VALUES (?, ?, ?)`, postID, userID, req.Text)
+	}
+	if err != nil {
+		tx.Rollback()
+		response.Error(w, http.StatusInternalServerError, "something went wrong")
+		return
+	}
 	commentID, _ := res.LastInsertId()
+	if req.Image != "" {
+		tx.Exec(`INSERT INTO post_images (comment_id, file_path, mime_type) VALUES (?, ?, ?)`, commentID, req.Image, "image/jpeg")
+	}
+	tx.Commit()
 
 	response.JSON(w, http.StatusCreated, map[string]any{
 		"id": commentID, "postId": postID, "authorId": userID,
-		"text": req.Text, "likes": 0, "liked": false,
+		"text": req.Text, "likes": 0, "liked": false, "image": req.Image,
 	})
 }
 

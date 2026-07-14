@@ -44,6 +44,7 @@ export interface Comment {
   authorId: ID;
   parentId?: ID;
   text: string;
+  image?: string;
   createdAt: string;
   likes: number;
   liked?: boolean;
@@ -85,6 +86,7 @@ export type NotificationType =
   | "follow_request"
   | "follow_accepted"
   | "group_invite"
+  | "group_join_request"
   | "event"
   | "like"
   | "comment"

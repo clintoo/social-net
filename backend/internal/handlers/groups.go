@@ -634,6 +634,14 @@ func ListGroupPosts(w http.ResponseWriter, r *http.Request) {
 			"likes": likes, "comments": comments, "shares": 0,
 			"liked": liked, "saved": false, "groupId": groupID,
 			"author": author,
+			"image": func() string {
+				var imagePath sql.NullString
+				sqlite.DB.QueryRow(`SELECT file_path FROM group_post_images WHERE group_post_id = ? LIMIT 1`, id).Scan(&imagePath)
+				if imagePath.Valid {
+					return imagePath.String
+				}
+				return ""
+			}(),
 		})
 	}
 	if posts == nil {
@@ -667,20 +675,32 @@ func CreateGroupComment(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		Content string `json:"content"`
+		Image   string `json:"image"`
 	}
 	if err := decodeJSON(r, &req); err != nil || req.Content == "" {
 		response.Error(w, http.StatusBadRequest, "content is required")
 		return
 	}
 
-	res, err := sqlite.DB.Exec(`
-		INSERT INTO group_comments (group_post_id, user_id, content) VALUES (?, ?, ?)
-	`, postID, userID, req.Content)
+	tx, err := sqlite.DB.Begin()
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "something went wrong")
 		return
 	}
+
+	res, err := tx.Exec(`
+		INSERT INTO group_comments (group_post_id, user_id, content) VALUES (?, ?, ?)
+	`, postID, userID, req.Content)
+	if err != nil {
+		tx.Rollback()
+		response.Error(w, http.StatusInternalServerError, "something went wrong")
+		return
+	}
 	commentID, _ := res.LastInsertId()
+	if req.Image != "" {
+		tx.Exec(`INSERT INTO group_post_images (group_comment_id, file_path, mime_type) VALUES (?, ?, ?)`, commentID, req.Image, "image/jpeg")
+	}
+	tx.Commit()
 	response.JSON(w, http.StatusCreated, map[string]any{"id": commentID})
 }
 
@@ -717,6 +737,8 @@ func ListGroupComments(w http.ResponseWriter, r *http.Request) {
 		var content, createdAt, fn, ln string
 		var avatarPath sql.NullString
 		rows.Scan(&id, &postIDv, &authorID, &content, &createdAt, &fn, &ln, &avatarPath)
+		var imagePath sql.NullString
+		sqlite.DB.QueryRow(`SELECT file_path FROM group_post_images WHERE group_comment_id = ? LIMIT 1`, id).Scan(&imagePath)
 		author := map[string]any{
 			"firstName": fn, "lastName": ln,
 		}
@@ -728,6 +750,12 @@ func ListGroupComments(w http.ResponseWriter, r *http.Request) {
 		comments = append(comments, map[string]any{
 			"id": id, "postId": postIDv, "authorId": authorID,
 			"text": content, "createdAt": createdAt,
+			"image": func() string {
+				if imagePath.Valid {
+					return imagePath.String
+				}
+				return ""
+			}(),
 			"author": author,
 		})
 	}

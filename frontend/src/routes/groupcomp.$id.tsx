@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { createFileRoute, useParams, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -13,12 +13,16 @@ import {
   Heart,
   MessageCircle,
   Send,
+  Image,
+  X,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { groupService, userService } from "@/services/mockApi";
 import type { Post, User, Comment } from "@/types";
 import { Button } from "@/components/ui/button";
 import { fmtCount } from "@/lib/format";
+import { imageUrl } from "@/lib/image";
+import { uploadFile } from "@/services/apiClient";
 
 type GroupPost = Post & {
   author?: {
@@ -52,9 +56,13 @@ function GroupPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("posts");
   const [newPostText, setNewPostText] = useState("");
+  const [newPostImage, setNewPostImage] = useState("");
+  const [newPostUploading, setNewPostUploading] = useState(false);
   const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+  const [commentImages, setCommentImages] = useState<Record<string, string>>({});
   const qc = useQueryClient();
+  const newPostFileRef = useRef<HTMLInputElement>(null);
 
   const goToGroupChat = useMutation({
     mutationFn: () => {
