@@ -57,10 +57,11 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, saveErr.Error())
 		return
 	}
+	relativePath := strings.TrimPrefix(path, "uploads/")
 
 	response.JSON(w, http.StatusCreated, map[string]string{
 		"path": path,
 		"mime": mime,
-		"url":  "/api/uploads/" + path,
+		"url":  "/api/uploads/" + relativePath,
 	})
 }
