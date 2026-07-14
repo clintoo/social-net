@@ -145,7 +145,7 @@ export function CreatePost({ groupId }: { groupId?: string }) {
           {/* Uploaded Image Preview */}
           {image && (
             <div className="relative mt-3 inline-block rounded-md overflow-hidden border max-w-xs">
-              <img src={image} alt="Upload preview" className="max-h-40 object-cover rounded-md" />
+              <img src={imageUrl(image)} alt="Upload preview" className="max-h-40 object-cover rounded-md" />
               <button
                 onClick={() => setImage("")}
                 className="absolute top-1.5 right-1.5 p-1 rounded-full bg-background/80 hover:bg-background text-foreground shadow transition-colors"
