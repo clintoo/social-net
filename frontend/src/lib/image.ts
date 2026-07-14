@@ -9,5 +9,9 @@ export function imageUrl(path?: string) {
     return path;
   }
 
+  if (path.startsWith("/api/uploads/")) {
+    return path;
+  }
+
   return `${API}/api/uploads/${path.replace(/^uploads\//, "")}`;
 }
