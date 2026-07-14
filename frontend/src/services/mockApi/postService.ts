@@ -1,14 +1,16 @@
 import { apiRequest } from "../apiClient";
 import type { Comment, Post, User } from "@/types";
 
-function normalizePrivacy(posts: Post[]): Post[] {
+type ApiPost = Omit<Post, "privacy"> & { privacy: Post["privacy"] | "almost_private" };
+
+function normalizePrivacy(posts: ApiPost[]): Post[] {
   return posts.map((p) => ({
     ...p,
     privacy: p.privacy === "almost_private" ? "followers" : p.privacy,
   }));
 }
 
-function normalizeSinglePost(post: Post): Post {
+function normalizeSinglePost(post: ApiPost): Post {
   return {
     ...post,
     privacy: post.privacy === "almost_private" ? "followers" : post.privacy,
@@ -16,17 +18,17 @@ function normalizeSinglePost(post: Post): Post {
 }
 
 export async function feed(sort: "latest" | "top" = "latest"): Promise<Post[]> {
-  const posts: Post[] = await apiRequest(`/api/posts?sort=${sort}`);
+  const posts: ApiPost[] = await apiRequest(`/api/posts?sort=${sort}`);
   return normalizePrivacy(posts);
 }
 
 export async function userPosts(userId: string): Promise<Post[]> {
-  const posts: Post[] = await apiRequest(`/api/users/${userId}/posts`);
+  const posts: ApiPost[] = await apiRequest(`/api/users/${userId}/posts`);
   return normalizePrivacy(posts);
 }
 
 export async function getPost(id: string): Promise<Post> {
-  const post: Post = await apiRequest(`/api/posts/${id}`);
+  const post: ApiPost = await apiRequest(`/api/posts/${id}`);
   return normalizeSinglePost(post);
 }
 
@@ -65,7 +67,7 @@ export async function getAuthor(id: string): Promise<User> {
 }
 
 export async function getSavedPosts(): Promise<Post[]> {
-  const posts: Post[] = await apiRequest("/api/saved");
+  const posts: ApiPost[] = await apiRequest("/api/saved");
   return normalizePrivacy(posts);
 }
 
